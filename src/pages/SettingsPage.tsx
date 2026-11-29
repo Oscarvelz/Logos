@@ -15,7 +15,7 @@ import { PresentationSearch } from '../lib/presentation-search.tsx'
 import { launchPresentation } from '../lib/presentation-host.tsx'
 import { pronEntries, savePronEntries, type PronEntry } from '../lib/pronounce.ts'
 
-const VERSION = '1.4.269'
+const VERSION = '1.4.270'
 
 /** Running inside the Logos Android app (its WebView has no browser voices, and its storage is the app's own). */
 const IN_APP = /LogosAndroid/.test(navigator.userAgent)
@@ -540,6 +540,20 @@ export function SettingsPage() {
         <div className="list-row col">
           <div className="row between"><div className="t">{t('How much shows when hidden')}</div><span className="mono muted">{st.dockShow}%</span></div>
           <Range guarded label={t('How much shows when hidden')} min={10} max={100} step={5} value={st.dockShow} onChange={(v) => settings.set({ dockShow: v })} />
+        </div>
+        <div className="list-row">
+          <div className="grow">
+            <div className="t">{t('Separate the taps')}</div>
+            <div className="d">{t('The first tap on the hidden bubble only wakes it — it never resumes the paused audio. A later tap plays the copied text or opens the panel, as the tap always did. Off: the wake tap can start a standing player, as now.')}</div>
+          </div>
+          <Switch label={t('Separate the taps')} on={st.bubbleSeparateTaps} onChange={(v) => settings.set({ bubbleSeparateTaps: v })} />
+        </div>
+        <div className="list-row">
+          <div className="grow">
+            <div className="t">{t('Hide while playing')}</div>
+            <div className="d">{t('On: once the audio starts, the bubble hides at its edge after its usual wait and keeps playing; when the audio ends, it stays hidden. Off: the bubble stays out while it plays, so the ring can be seen, and hides when the audio ends.')}</div>
+          </div>
+          <Switch label={t('Hide while playing')} on={st.bubbleHideWhilePlaying} onChange={(v) => settings.set({ bubbleHideWhilePlaying: v })} />
         </div>
         <div className="list-row col">
           <div className="t">{t('Bubble size')}</div>

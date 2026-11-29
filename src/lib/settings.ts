@@ -45,6 +45,18 @@ export type Settings = {
   /** How much of the jewel shows while docked, percent of the
    *  jewel (1.4.267, Oscar): his own measure — 50 is the half. */
   dockShow: number
+  /** Separate the taps (1.4.270, Oscar): ON = the first tap on
+   *  the hidden bubble only wakes it — it never resumes the
+   *  paused audio; a later tap plays the copied text or opens
+   *  the panel, as the tap always did. OFF = the tap as it
+   *  stands (a standing player starts on the wake tap). */
+  bubbleSeparateTaps: boolean
+  /** Hide while playing (1.4.270, Oscar): ON = once playback
+   *  starts, the bubble hides at its edge after its usual wait
+   *  and the audio keeps playing; when the audio ends it stays
+   *  hidden. OFF = the bubble stays out while it plays (the
+   *  ring can be seen) and hides when the audio ends. */
+  bubbleHideWhilePlaying: boolean
   /** The bubble's size: 's' | 'm' | 'l'. */
   bubbleSize: string
   highlight: boolean
@@ -89,6 +101,8 @@ const DEFAULTS: Settings = {
   dockFade: false,
   dockAlpha: 40,
   dockShow: 50,
+  bubbleSeparateTaps: false,
+  bubbleHideWhilePlaying: false,
   bubbleSize: 'm',
   highlight: true,
   wordLeadMs: 90,
@@ -167,7 +181,7 @@ function load(): Settings {
     if (!['en', 'es', 'auto'].includes(out.langMode)) out.langMode = DEFAULTS.langMode
     if (!['mp3', 'wav'].includes(out.format)) out.format = DEFAULTS.format
     if (!['s', 'm', 'l'].includes(out.bubbleSize)) out.bubbleSize = DEFAULTS.bubbleSize
-    for (const k of ['autoDownload', 'deviceFallback', 'bubbleOn', 'bubbleAuto', 'copyQueue', 'bubbleText', 'highlight', 'dockFade'] as const) {
+    for (const k of ['autoDownload', 'deviceFallback', 'bubbleOn', 'bubbleAuto', 'copyQueue', 'bubbleText', 'highlight', 'dockFade', 'bubbleSeparateTaps', 'bubbleHideWhilePlaying'] as const) {
       if (typeof out[k] !== 'boolean') out[k] = DEFAULTS[k]
     }
     for (const k of ['listenSpeed', 'exportSpeed', 'sentencePauseMs', 'bubbleAlpha', 'panelAlpha', 'dockAlpha', 'dockShow', 'wordLeadMs', 'readerScale', 'jumpBackSec', 'jumpFwdSec'] as const) {

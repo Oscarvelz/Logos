@@ -1,3 +1,41 @@
+## 1.4.270 — The free edge home; separate the taps; hide while playing (Oscar, 2026-11-29)
+
+Three orders from Oscar, one wave:
+
+1. **The free edge home.** A natural drag may now rest the bubble anywhere along the
+   phone's edges — below its point, above it, along the top or the bottom — but never
+   in the middle of the screen. During the drag the jewel travels only inside the
+   four edge bands (dp(88) in from each side); a finger that walks into the middle
+   leaves the jewel sliding along the band's inner edge. On release the point is
+   projected onto the nearest edge, keeping the hand's exact point along it, and the
+   jewel glides flush. The memory is the edge (side) and the point along it
+   (edge_frac, re-measured against the real screen — the 231 instinct), never raw
+   pixels; the nearest named seat is kept as fallback, and the panel deploys by it.
+   The six predetermined places stand untouched for the short gestures (235/240): a
+   flick names one and clears the free memory. The dock now leaves by the home's own
+   edge (dockOffset by side), so a top or bottom home hides upward or downward, and
+   the outward slide judges vertically on those homes too.
+
+2. **Separate the taps (Settings, «Separate the taps», default off).** With it on,
+   the first tap on the hidden bubble is a wake and nothing more: it never resumes
+   the paused audio, and it does not play a copy either; the wake earns a 15 s grace
+   before the dock's wait runs again, and a later tap does the deeds as always
+   (fresh copy first, else the panel). With it off, the tap stands as 266/268 left
+   it. Rides the look push as `sp` (the 269 law: it is in the dedupe key).
+
+3. **Hide while playing (Settings, «Hide while playing», default off).** On: once
+   the audio starts, the bubble hides at its own edge after its usual wait and the
+   audio keeps playing; when the audio ends it stays hidden. Off: the standing law —
+   play keeps the bubble out for the ring; it hides when the audio ends, at whatever
+   edge home it keeps. A sounding reading no longer holds dockRun when the choice is
+   on; refreshPanel's play edge arms the wait instead of undocking; turning the
+   choice mid-play applies on the spot (applyBehavior). Rides the look push as `hp`
+   (in the dedupe key).
+
+Presentation impact: the Floating player card in Settings gains two switch rows
+(«Separate the taps», «Hide while playing», after «How much shows when hidden»,
+before «Bubble size»). Relay owed to the Presentation lane.
+
 ## 1.4.269 — Every pushed field enters the dedupe key
 
 Oscar's verdict (2026-11-27): the look changes work

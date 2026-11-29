@@ -270,7 +270,7 @@ function settingsPatch(raw: unknown): { patch: Partial<Settings>; favoritesWithh
   if (r.uiLang === 'en' || r.uiLang === 'es') patch.uiLang = r.uiLang
   if (r.langMode === 'en' || r.langMode === 'es' || r.langMode === 'auto') patch.langMode = r.langMode
   if (r.format === 'mp3' || r.format === 'wav') patch.format = r.format
-  for (const k of ['autoDownload', 'deviceFallback', 'bubbleOn', 'bubbleAuto', 'bubbleText', 'highlight'] as const) {
+  for (const k of ['autoDownload', 'deviceFallback', 'bubbleOn', 'bubbleAuto', 'bubbleText', 'highlight', 'bubbleSeparateTaps', 'bubbleHideWhilePlaying'] as const) {
     if (typeof r[k] === 'boolean') patch[k] = r[k] as boolean
   }
   for (const k of ['listenSpeed', 'exportSpeed', 'sentencePauseMs', 'bubbleAlpha', 'panelAlpha', 'wordLeadMs', 'readerScale', 'jumpBackSec', 'jumpFwdSec'] as const) {

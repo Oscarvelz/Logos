@@ -896,6 +896,17 @@ class BubbleService : Service() {
             prefs(c).edit().putBoolean("look_df", on).putInt("look_da", da).putInt("look_ds", ds).apply()
             lookHook?.invoke()
         }
+        /** The bubble's behaviour choices (1.4.270, Oscar), set
+         *  from Settings via the same look push: separate the
+         *  taps, and hide while playing. Kept apart from the
+         *  look prefs — these govern deeds, not dress. */
+        @Volatile var behaviorHook: (() -> Unit)? = null
+        fun separateTaps(c: Context) = prefs(c).getBoolean("behavior_split_taps", false)
+        fun hideWhilePlaying(c: Context) = prefs(c).getBoolean("behavior_hide_playing", false)
+        fun setBehavior(c: Context, split: Boolean, hidePlaying: Boolean) {
+            prefs(c).edit().putBoolean("behavior_split_taps", split).putBoolean("behavior_hide_playing", hidePlaying).apply()
+            behaviorHook?.invoke()
+        }
         fun lookSize(c: Context) = prefs(c).getString("look_size", "m") ?: "m"
         fun setLook(c: Context, ba: Int, pa: Int, size: String) {
             prefs(c).edit().putInt("look_ba", ba).putInt("look_pa", pa).putString("look_size", size).apply()
@@ -1990,6 +2001,22 @@ class BubbleService : Service() {
             panel?.let { it.alpha = panelAlpha() }
         }
     }
+
+    /** A behaviour choice lands the moment it is set (1.4.270):
+     *  if a reading is sounding and «Hide while playing» was
+     *  just turned on, the dock's wait starts now — the jewel
+     *  hides at its edge while the audio plays; if it was just
+     *  turned off, a hidden jewel comes back out for the ring.
+     *  Separate-taps has no visible deed to apply. */
+    private fun applyBehavior() {
+        handler.post {
+            if (bubble == null || panel != null) return@post
+            val sounding = NativeSpeaker.playing || playingNow
+            if (!sounding) return@post
+            if (hideWhilePlaying(this)) { if (!docked) armDockTimer(1_200) }
+            else if (docked) undockBubble()
+        }
+    }
     private fun bubbleHalf() = bubbleWindow() / 2
     // The panel's width: the words (1.4.102) earn the tablet a wider window.
     private fun panelWidth(): Int {
@@ -2132,6 +2159,7 @@ class BubbleService : Service() {
             PlaybackService.noteBubblePush(nowJson)
         }
         lookHook = { applyLook() }
+        behaviorHook = { applyBehavior() }
         onDelivery = { armDeliveryWatch(); armNativeFallback() }
         onTapFallback = { if (panel == null) togglePanel() }
         NativeSpeaker.listener = {
@@ -2507,7 +2535,7 @@ class BubbleService : Service() {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            val seat = cornerSeat(bubbleCorner())
+            val seat = homePosition()
             x = seat.first
             y = seat.second
         }
@@ -2548,7 +2576,11 @@ class BubbleService : Service() {
                         // Holding the bubble raises the two top gates (Oscar's other
                         // app does this, and now so does Logos): Remove, or Open.
                         if (dragTargets.isEmpty()) { collapsePanel(); showTargets() }
-                        p.x = (startX + dx).toInt(); p.y = (startY + dy).toInt()
+                        // The drag travels the edge corridor
+                        // only (1.4.270): the finger may walk
+                        // into the middle, the jewel never does.
+                        val (nx, ny) = dragWindowFor(startX + bubbleHalf() + dx.toInt(), startY + bubbleHalf() + dy.toInt())
+                        p.x = nx; p.y = ny
                         runCatching { wm?.updateViewLayout(v, p) }
                         updateHover(p)
                     }
@@ -2621,12 +2653,31 @@ class BubbleService : Service() {
                             // a hiding. The slide docks only where
                             // the gesture names no place, which is
                             // every road that points past the edge.
+                            // The outward slide on a top or bottom
+                            // home (1.4.270) is the same order in
+                            // the vertical: the travel points
+                            // mostly outward, and the jewel is
+                            // released past its home's own centre
+                            // toward its edge.
+                            val sideNow = edgeSide()
+                            val outVertical = if (sideNow == 2 || sideNow == 3) {
+                                val homeCy = homePosition().second + hw2
+                                val relCy = p.y + hw2
+                                val past = if (sideNow == 2) homeCy - relCy >= dp(16) else relCy - homeCy >= dp(16)
+                                val dir = if (sideNow == 2) -1f else 1f
+                                dist >= dp(30) && past && fdy * dir > 0 && Math.abs(fdy.toDouble()) >= 0.55 * dist
+                            } else false
                             val flick = if (isFlick) flickTarget(fdx, fdy, far = dist >= dp(130)) else null
                             if (flick != null) {
-                                getSharedPreferences("bubble", MODE_PRIVATE).edit().putInt("corner", flick).apply()
+                                setNamedHome(flick)
                                 seatBubbleInCorner(true)
-                            } else if (outSlide) {
-                                getSharedPreferences("bubble", MODE_PRIVATE).edit().putInt("corner", nearSeat).apply()
+                            } else if (outSlide || outVertical) {
+                                // A free home keeps its own point
+                                // along the edge (1.4.270); a named
+                                // home re-judges to the nearest
+                                // place, as the slide always did.
+                                if (edgeFree()) settleFreeEdge(relCx, p.y + hw2)
+                                else setNamedHome(nearSeat)
                                 docked = true
                                 seatBubbleInCorner(true)
                                 fadeBubbleTo(dockAlpha())
@@ -2747,6 +2798,51 @@ class BubbleService : Service() {
         return c
     }
 
+    // THE FREE EDGE HOME (1.4.270, Oscar): a natural drag may
+    // rest the bubble ANYWHERE along the phone's edges — below
+    // its point, above it, along the top or the bottom — but
+    // never in the middle of the screen. The memory is the
+    // EDGE and the point along it (a fraction re-measured
+    // against the real screen, the 231 instinct), never raw
+    // pixels: side 0 left, 1 right, 2 top, 3 bottom. The six
+    // predetermined places stand untouched for the short
+    // gestures (235/240): a flick names one and clears this
+    // memory; a plain drag writes it.
+    private fun edgeFree(): Boolean = getSharedPreferences("bubble", MODE_PRIVATE).getBoolean("edge_free", false)
+    private fun edgeSide(): Int {
+        if (edgeFree()) return getSharedPreferences("bubble", MODE_PRIVATE).getInt("edge_side", 1).coerceIn(0, 3)
+        return if (bubbleCorner() % 2 == 1) 1 else 0
+    }
+    private fun setNamedHome(seat: Int) {
+        getSharedPreferences("bubble", MODE_PRIVATE).edit().putInt("corner", seat).putBoolean("edge_free", false).apply()
+    }
+    /** The home's window seat (top-left), named or free. */
+    private fun homePosition(): Pair<Int, Int> {
+        if (!edgeFree()) return cornerSeat(bubbleCorner())
+        val prefs = getSharedPreferences("bubble", MODE_PRIVATE)
+        val side = prefs.getInt("edge_side", 1).coerceIn(0, 3)
+        val frac = prefs.getFloat("edge_frac", 0.5f).coerceIn(0f, 1f)
+        val sw2 = resources.displayMetrics.widthPixels
+        val sh2 = resources.displayMetrics.heightPixels
+        val bw = bubbleSize()
+        val m = (bubbleWindow() - bw) / 2
+        val minX = dp(4) - m; val maxX = sw2 - bw - dp(4) - m
+        val minY = dp(28) - m; val maxY = sh2 - bw - dp(24) - m
+        return when (side) {
+            0 -> Pair(minX, minY + ((maxY - minY) * frac).toInt())
+            1 -> Pair(maxX, minY + ((maxY - minY) * frac).toInt())
+            2 -> Pair(minX + ((maxX - minX) * frac).toInt(), minY)
+            else -> Pair(minX + ((maxX - minX) * frac).toInt(), maxY)
+        }
+    }
+    /** The named seat nearest the home — the panel deploys by
+     *  it, and a flick is judged from it, free home or named. */
+    private fun homeSeat(): Int {
+        if (!edgeFree()) return bubbleCorner()
+        val (hx, hy) = homePosition()
+        return nearestSeat(hx + bubbleHalf(), hy + bubbleHalf())
+    }
+
     // --- The edge dock (1.4.258, Oscar, 2026-11-27) ---
     // «Haz que la burbuja se esconda automáticamente en el borde
     // de donde esté. Que deje ver parte de su icono para tocarlo
@@ -2806,7 +2902,15 @@ class BubbleService : Service() {
         // page pushes every 120 ms, so 15 silent seconds mean it froze
         // or died with its last word standing at "playing".
         val pageSounding = playingNow && !NativeSpeaker.active && System.currentTimeMillis() - nowAt < 15_000
-        if (NativeSpeaker.playing || (playingNow && NativeSpeaker.active) || pageSounding) { dockHold("playing"); armDockTimer(); return@Runnable }
+        val sounding = NativeSpeaker.playing || (playingNow && NativeSpeaker.active) || pageSounding
+        // His choice (1.4.270): with «Hide while playing» on, a
+        // sounding reading no longer holds the bubble out — the
+        // wait runs and the jewel hides at its edge while the
+        // audio keeps playing, and stays hidden when it ends.
+        // With it off, the standing law holds: play keeps the
+        // bubble out so the ring can be seen.
+        if (sounding && !hideWhilePlaying(this)) { dockHold("playing"); armDockTimer(); return@Runnable }
+        if (sounding) { lastDockHold = ""; dockBubble(); return@Runnable }
         // His old norm, restored (1.4.260, Oscar: «Lo que se
         // oculta es el aro, no la burbuja. No ocultes el aro si
         // hay audio a la mitad. Solo cuando el audio
@@ -2855,7 +2959,7 @@ class BubbleService : Service() {
     private fun ensureDockTimer() {
         if (!docked && panel == null && !dockPending && bubble != null) armDockTimer()
     }
-    private fun dockShift(): Int {
+    private fun dockOffset(): Pair<Int, Int> {
         // How much of the jewel stays in sight past the edge is
         // Oscar's own measure (1.4.267): the Settings control
         // look_ds, a percent of the jewel — 50, the half he
@@ -2863,12 +2967,21 @@ class BubbleService : Service() {
         // stands dp(4) off the edge, so the shift that leaves
         // size·ds% showing is size·(100−ds)% + dp(4).
         // (1.4.258–263 left a fixed 30dp sliver.)
+        // The shift leaves by the home's OWN edge (1.4.270): a
+        // home on the top or bottom edge hides upward or
+        // downward, as the left and right always have sideways.
         val over = bubbleSize() * (100 - lookDs(this)) / 100 + dp(4)
-        return if (bubbleCorner() % 2 == 1) over else -over
+        return when (edgeSide()) {
+            1 -> Pair(over, 0)
+            2 -> Pair(0, -over)
+            3 -> Pair(0, over)
+            else -> Pair(-over, 0)
+        }
     }
-    private fun seatPosition(corner: Int): Pair<Int, Int> {
-        val (x, y) = cornerSeat(corner)
-        return if (docked && panel == null) Pair(x + dockShift(), y) else Pair(x, y)
+    private fun seatPosition(): Pair<Int, Int> {
+        val (x, y) = homePosition()
+        val (ox, oy) = dockOffset()
+        return if (docked && panel == null) Pair(x + ox, y + oy) else Pair(x, y)
     }
     private fun dockBubble() {
         if (docked || panel != null || bubble == null) return
@@ -2907,7 +3020,7 @@ class BubbleService : Service() {
     private fun seatBubbleInCorner(animate: Boolean) {
         val bp = bubbleParams ?: return
         val bv = bubble ?: return
-        val (tx, ty) = seatPosition(bubbleCorner())
+        val (tx, ty) = seatPosition()
         if (bp.x == tx && bp.y == ty) { if (panel != null) positionPanel(); return }
         if (!animate) {
             bp.x = tx; bp.y = ty
@@ -2950,13 +3063,74 @@ class BubbleService : Service() {
         return best
     }
 
+    /** The drag's corridor (1.4.270): while the hand carries
+     *  the bubble, its centre may travel only inside the four
+     *  edge bands — dp(88) in from each side. A finger that
+     *  walks into the middle leaves the jewel at the band's
+     *  inner edge, sliding along it; the centre of the screen
+     *  is never entered, at any moment of the drag. */
+    private fun dragWindowFor(cx: Int, cy: Int): Pair<Int, Int> {
+        val sw2 = resources.displayMetrics.widthPixels
+        val sh2 = resources.displayMetrics.heightPixels
+        val bw = bubbleSize()
+        val m = (bubbleWindow() - bw) / 2
+        val minCx = dp(4) + bw / 2; val maxCx = sw2 - dp(4) - bw / 2
+        val minCy = dp(28) + bw / 2; val maxCy = sh2 - dp(24) - bw / 2
+        var ccx = cx.coerceIn(minCx, maxCx)
+        var ccy = cy.coerceIn(minCy, maxCy)
+        val band = dp(88)
+        val inBand = ccx <= minCx + band || ccx >= maxCx - band || ccy <= minCy + band || ccy >= maxCy - band
+        if (!inBand) {
+            val dL = ccx - (minCx + band); val dR = (maxCx - band) - ccx
+            val dT = ccy - (minCy + band); val dB = (maxCy - band) - ccy
+            when (minOf(dL, dR, dT, dB)) {
+                dL -> ccx = minCx + band
+                dR -> ccx = maxCx - band
+                dT -> ccy = minCy + band
+                else -> ccy = maxCy - band
+            }
+        }
+        return Pair(ccx - bw / 2 - m, ccy - bw / 2 - m)
+    }
+
+    /** A natural drag's rest (1.4.270, Oscar): the release point
+     *  is projected onto the NEAREST edge — the point along that
+     *  edge is kept exactly (below its point, above it, wherever
+     *  the hand left it) and the jewel glides flush to the edge.
+     *  The centre of the screen is never a rest: the projection
+     *  is the whole deed. The nearest named seat is kept as the
+     *  fallback memory (the panel deploys by it). */
+    private fun settleFreeEdge(cx: Int, cy: Int) {
+        val sw2 = resources.displayMetrics.widthPixels
+        val sh2 = resources.displayMetrics.heightPixels
+        val bw = bubbleSize()
+        val minCx = dp(4) + bw / 2; val maxCx = sw2 - dp(4) - bw / 2
+        val minCy = dp(28) + bw / 2; val maxCy = sh2 - dp(24) - bw / 2
+        val ccx = cx.coerceIn(minCx, maxCx); val ccy = cy.coerceIn(minCy, maxCy)
+        val dL = ccx - minCx; val dR = maxCx - ccx; val dT = ccy - minCy; val dB = maxCy - ccy
+        val side = when (minOf(dL, dR, dT, dB)) {
+            dL -> 0; dR -> 1; dT -> 2; else -> 3
+        }
+        val frac = when (side) {
+            0, 1 -> if (maxCy > minCy) (ccy - minCy).toFloat() / (maxCy - minCy) else 0.5f
+            else -> if (maxCx > minCx) (ccx - minCx).toFloat() / (maxCx - minCx) else 0.5f
+        }
+        getSharedPreferences("bubble", MODE_PRIVATE).edit()
+            .putInt("corner", nearestSeat(ccx, ccy))
+            .putBoolean("edge_free", true)
+            .putInt("edge_side", side)
+            .putFloat("edge_frac", frac.coerceIn(0f, 1f))
+            .apply()
+    }
+
     private fun settleBubble(v: View, p: WindowManager.LayoutParams) {
-        // The hand may carry the bubble anywhere; where it RESTS is
-        // the nearest of the six predetermined places (Oscar,
-        // 2026-11-22), and that place is what the bubble remembers.
+        // Where the bubble RESTS is an edge point (1.4.270): the
+        // hand's own point along the nearest edge. Before 1.4.270
+        // the rest was the nearest of the six predetermined
+        // places (Oscar, 2026-11-22) — those places now belong
+        // to the short gestures alone, by his new word.
         val hw = bubbleHalf()
-        val best = nearestSeat(p.x + hw, p.y + hw)
-        getSharedPreferences("bubble", MODE_PRIVATE).edit().putInt("corner", best).apply()
+        settleFreeEdge(p.x + hw, p.y + hw)
         seatBubbleInCorner(true)
     }
 
@@ -2991,8 +3165,11 @@ class BubbleService : Service() {
         val len = Math.hypot(dx.toDouble(), dy.toDouble())
         if (len < 1.0) return null
         val ux = dx / len; val uy = dy / len
-        val home = bubbleCorner()
-        val (hx, hy) = cornerSeat(home)
+        // The gesture is judged from the home the bubble
+        // actually keeps (1.4.270): a free edge point answers
+        // from its own place, against the same six named seats.
+        val home = homeSeat()
+        val (hx, hy) = homePosition()
         var lineBest: Int? = null
         var lineProj = if (far) Double.NEGATIVE_INFINITY else Double.POSITIVE_INFINITY
         var wideBest: Int? = null
@@ -3044,6 +3221,15 @@ class BubbleService : Service() {
         // brings it out, as before.
         if (docked) {
             undockBubble()
+            // Separate the taps (1.4.270, Oscar): with the
+            // choice on, the first tap on the hidden bubble is
+            // a WAKE and nothing more — it never resumes the
+            // paused audio, and it does not play a copy either;
+            // the deeds are separated, and a later tap does
+            // them, as the tap always did. The wake earns a
+            // longer grace before the dock's wait runs again,
+            // so the second tap is his to time.
+            if (separateTaps(this)) { armDockTimer(15_000); return }
             if (!lever(this)) return
             if (!queueModeSeen) {
                 trySource = "the tap"
@@ -4193,7 +4379,7 @@ class BubbleService : Service() {
         // bubble rests in a predetermined place, so the panel's seat
         // is read off that place — the same place gives the same
         // arrangement every time.
-        val homeCorner = bubbleCorner()
+        val homeCorner = homeSeat()
         seatRight = homeCorner % 2 == 1
         val bottomCorner = homeCorner in 2..3
         p.x = (if (seatRight) cx - d - pw else cx + d).coerceIn(margin, (sw2 - pw - margin).coerceAtLeast(margin))
@@ -5197,7 +5383,16 @@ class BubbleService : Service() {
             // The dock's edges (1.4.258): play brings the jewel
             // out and keeps it out, so the ring can be seen; the
             // stop starts the wait that ends at the edge.
-            if (playing != wasPlaying) { if (playing) undockBubble() else armDockTimer() }
+            if (playing != wasPlaying) {
+                if (playing) {
+                    // With «Hide while playing» on (1.4.270), a
+                    // starting reading does not bring the jewel
+                    // out: the wait runs and it hides at its
+                    // edge while the audio plays. Off, play
+                    // brings it out as always, for the ring.
+                    if (hideWhilePlaying(this@BubbleService)) armDockTimer() else undockBubble()
+                } else armDockTimer()
+            }
             val prog = ((j?.optDouble("frac", 0.0) ?: 0.0) * 1000).toInt()
             if (!seekHeld && prog != shownSeek) seekBar?.let { it.progress = prog; shownSeek = prog }
             spectrum?.let { sp ->
@@ -5324,6 +5519,7 @@ class BubbleService : Service() {
         breathAnim?.cancel(); breathAnim = null
         if (onNow != null) onNow = null
         if (lookHook != null) lookHook = null
+        if (behaviorHook != null) behaviorHook = null
         running = false
         super.onDestroy()
     }

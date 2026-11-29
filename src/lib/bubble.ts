@@ -582,10 +582,10 @@ export function initBubble() {
     // reloaded (closing and reopening the app), exactly as
     // Oscar reported: «funciona después de que cerrara la
     // aplicación, pero en el momento no».
-    const key = `${st.bubbleAlpha}|${st.panelAlpha}|${st.bubbleSize}|${st.jumpBackSec}|${st.jumpFwdSec}|${fam}|${st.dockFade ? 1 : 0}|${st.dockAlpha}|${st.dockShow}`
+    const key = `${st.bubbleAlpha}|${st.panelAlpha}|${st.bubbleSize}|${st.jumpBackSec}|${st.jumpFwdSec}|${fam}|${st.dockFade ? 1 : 0}|${st.dockAlpha}|${st.dockShow}|${st.bubbleSeparateTaps ? 1 : 0}|${st.bubbleHideWhilePlaying ? 1 : 0}`
     if (key === pushedLook) return
     pushedLook = key
-    try { d.bubbleLook?.(JSON.stringify({ ba: st.bubbleAlpha, pa: st.panelAlpha, size: st.bubbleSize, jb: st.jumpBackSec, jf: st.jumpFwdSec, th: fam, df: st.dockFade ? 1 : 0, da: st.dockAlpha, ds: st.dockShow })) } catch { /* ignore */ }
+    try { d.bubbleLook?.(JSON.stringify({ ba: st.bubbleAlpha, pa: st.panelAlpha, size: st.bubbleSize, jb: st.jumpBackSec, jf: st.jumpFwdSec, th: fam, df: st.dockFade ? 1 : 0, da: st.dockAlpha, ds: st.dockShow, sp: st.bubbleSeparateTaps ? 1 : 0, hp: st.bubbleHideWhilePlaying ? 1 : 0 })) } catch { /* ignore */ }
   }
   pushLook()
   settings.subscribe(pushLook)
