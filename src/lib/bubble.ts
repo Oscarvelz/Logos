@@ -893,26 +893,36 @@ export function initBubble() {
   // fall into a sleeping page and be lost, and a catch that only a poke
   // can collect dies with that poke (Oscar's frozen stretch: copy, panel,
   // tap outside, silence). Focus, visibility and a fresh start all pull.
-  const pullClip = () => {
+  // One catch per pull; the shell lines them up in copy order
+  // (1.4.271), so a pull DRAINS: it keeps pulling until the shell
+  // answers empty, and every catch is judged in its turn, in the
+  // order it was copied — a burst of copies lands whole, never
+  // thinned by the pull's own pace. The drain is capped per event
+  // as a safety valve; a longer line finishes on the next poke,
+  // focus or visibility pull, which are all standing roads.
+  const pullOne = (): boolean => {
     try {
       const raw = d.bubbleClip?.() ?? ''
-      if (!raw) return
-      const { t, m } = JSON.parse(raw) as { t?: string; m?: boolean }
+      if (!raw) return false
+      const { t, m, f } = JSON.parse(raw) as { t?: string; m?: boolean; f?: number }
       const text = t?.trim()
-      if (!text) return
+      if (!text) return false
       // The confirmed front paste (1.4.249): the shell's stamp
       // names THIS delivery as the one its card confirmed, so it
       // is judged by the front road before any other — with the
       // queue on it takes the head and the stage; with the queue
       // off it simply lands, as a replacing hand paste does. The
       // stamp is pulled (and thereby spent) only here, where a
-      // delivery actually stands in hand.
+      // delivery actually stands in hand. Since 1.4.271 the stamp
+      // rides INSIDE the catch (f), paired with its own text; the
+      // separate door answers only for old shells.
       let front = false
-      try { front = d.bubblePasteFront?.() === '1' } catch { /* old shell */ }
+      if (f !== undefined) front = f === 1
+      else try { front = d.bubblePasteFront?.() === '1' } catch { /* old shell */ }
       if (front) {
-        if (settings.get().copyQueue && queueFrontArrival(text)) return
+        if (settings.get().copyQueue && queueFrontArrival(text)) return true
         playClipboardText(text)
-        return
+        return true
       }
       // A hand paste (m: the shell marks a delivery the finger asked
       // for) with the queue OFF lands at once (1.4.248, from Grok's
@@ -923,9 +933,14 @@ export function initBubble() {
       // hand paste still lines up at the tail like every arrival
       // (Oscar's law, 1.4.239): judgeArrival is its door, and the
       // manual mark buys it nothing there.
-      if (m && !settings.get().copyQueue) { playClipboardText(text); return }
+      if (m && !settings.get().copyQueue) { playClipboardText(text); return true }
       if (!judgeArrival(text)) playClipboardText(text)
-    } catch { /* ignore */ }
+      return true
+    } catch { return false }
+  }
+  const pullClip = () => {
+    let guard = 0
+    while (pullOne() && ++guard < 16) { /* drain in copy order */ }
   }
   addEventListener('logosandroid-clip', pullClip)
   addEventListener('focus', pullClip)

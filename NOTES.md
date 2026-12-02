@@ -1,3 +1,20 @@
+# Logos 1.4.271 — The line of catches; the finger judges the slide; short Settings texts (Oscar, 2026-12-01)
+
+Oscar's three findings on 1.4.270, in his words: «Copié 4 textos seguidos y solo registró 2»; «this setting is not really working. It's on, and it's not doing it. I can still see the bubble, and it refuses to accept to hide when I want to hide it manually»; «this text is convoluted. Make it simpler… Saying much with less is better than paragraphs.»
+
+## 1. The lost copies — the catch was a single slot
+Convicted in BubbleService.deliver(): the waiting catch was ONE slot (clipText/pendingKey/clipManual); a copy arriving while an earlier catch still waited for its pull overwrote it in place — of four quick copies the page ever pulled only the ones standing when it looked. Cure: catches now LINE UP in the shell in copy order (WaitingCatch + waitingCatches behind the head; the head refills by promotion as each catch is pulled or expires; a waiting catch's twenty seconds start at its promotion). deliver() appends and dedupes against the whole line; takeClip expires stale heads and steps the line up; the front stamp (249) now rides INSIDE its catch (f in the pull JSON) so a stamped paste behind other catches cannot lend its deed to an earlier pull — the legacy bubblePasteFront boolean is still raised for old pages and spent when the stamped catch is pulled. The delivery watch confirms per catch (clipsPulled count vs the delivery number) instead of by the head's emptiness. Page side: pullClip DRAINS — pullOne() in a loop (cap 16 per event) — judging every catch in copy order (bubble.ts).
+
+## 2. The manual hide refused — the corridor disarmed the slide judge
+Convicted in the ACTION_UP judge: 259 judged the slide by the JEWEL's release centre against its home's centre ("released ≥16dp past home toward the edge") — reachable while the drag followed the finger raw. The 270 corridor clamps the jewel's centre AT the edge bound, which is the home's own centre: the jewel can never be released past home, outSlide/outVertical became unreachable, and every outward slide fell through to settleBubble — the bubble glided back out, undocked. Cure: the slide is judged on the FINGER (its release point e.rawX/e.rawY against the home's centre, outward sign from the home's own side edgeSide()); travel and dominance were already finger measures. And his hand is sovereign over the panel too: a slide given while the panel stands collapses the panel and docks the jewel (the automatic wait still never docks under a standing panel). Hide-while-playing's automatic road was re-read end to end (pushLook hp → bubbleLook → setBehavior pref → refreshPanel play edge → dockRun sounding branch): sound; the visible failure was the panel-open session of his screenshot plus this slide.
+
+## 3. Short Settings texts (his order: say much with less)
+Six paragraph descriptions cut to one or two short sentences, EN + ES, On/Off first where the switch has two faces: the lever (keeps the never-in-secret promise in one clause), Copy queue, Words in the panel, Translucent when hidden, Separate the taps, Hide while playing («On: the bubble hides while the audio plays. Off: it stays out while playing. When the audio ends, it hides either way.»).
+
+## Presentation impact
+Settings text change: the six descriptions above are shortened in the real Settings (EN + ES). The stage fiction carries its own copies of the Settings texts — the lane may mirror the shorter texts at its own pace; no rows, anchors or presence facts change. The catch line and the slide judge are shell conduct with no stage surface.
+
+Shell has no bench: CI compile is its gate, Oscar's phone the judge. Page gates: battery, suites, fences as usual.
 ## 1.4.270 — The free edge home; separate the taps; hide while playing (Oscar, 2026-11-29)
 
 Three orders from Oscar, one wave:

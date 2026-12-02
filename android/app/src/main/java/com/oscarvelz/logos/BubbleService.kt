@@ -479,6 +479,53 @@ class BubbleService : Service() {
                 if (value != null) clipTextAt = System.currentTimeMillis()
             }
         var clipManual = false
+        /** The head catch's front stamp (1.4.249, carried inside
+         *  the catch since 1.4.271): the confirmed paste's deed
+         *  belongs to THIS catch alone, so the stamp travels with
+         *  it through the line and is spent by its own pull. */
+        var headFront = false
+        /** A catch waiting behind the head (1.4.271, Oscar's
+         *  lost copies: «Copié 4 textos seguidos y solo registró
+         *  2»). Until this wave the catch was a SINGLE slot:
+         *  deliver() overwrote the waiting text in place, so a
+         *  copy that arrived while an earlier catch still waited
+         *  for its pull silently destroyed the earlier one — of
+         *  four quick copies, the page ever pulled only the ones
+         *  that happened to be standing when it looked. Catches
+         *  now LINE UP behind the head in copy order — the
+         *  shell's own mirror of his copy-order law (1.4.239) —
+         *  and the head is refilled from the line as each catch
+         *  is pulled or expires. A waiting catch's twenty-second
+         *  clock starts when it REACHES the head (its promotion
+         *  re-stamps the head's birth): the law guards a catch
+         *  that waits unheard, and time spent in the line is the
+         *  app's own queueing, not the catch's neglect. */
+        private data class WaitingCatch(val key: String, val text: String, val manual: Boolean, val front: Boolean)
+        private val waitingCatches = ArrayDeque<WaitingCatch>()
+        /** How many catches the page (or the device voice) has
+         *  consumed: the delivery watch judges its own catch by
+         *  this count, not by the head's emptiness, so a line
+         *  draining in order confirms each watch in turn. */
+        @Volatile var clipsPulled = 0
+        /** Refill the head from the line (under clipLock): the
+         *  promoted catch's facts take the head's seats and its
+         *  twenty seconds start now. */
+        private fun promoteCatchLocked() {
+            val next = waitingCatches.removeFirstOrNull() ?: return
+            pendingKey = next.key
+            clipManual = next.manual
+            headFront = next.front
+            clipText = next.text // the setter stamps the birth
+        }
+        /** The head catch leaves, heard or expired (under
+         *  clipLock): its facts clear and the line steps up. */
+        private fun popHeadLocked() {
+            clipText = null
+            pendingKey = null
+            clipManual = false
+            headFront = false
+            promoteCatchLocked()
+        }
         /** The copy-queue mode as the page last reported it (its
          *  pushes carry it; refreshPanel mirrors it here, 1.4.241).
          *  deliver() reads it at the lock's door: the stage lock
@@ -505,11 +552,16 @@ class BubbleService : Service() {
         fun confirmClipPulled(c: Context) {
             synchronized(clipLock) {
                 val k = pendingKey ?: return
-                pendingKey = null
                 lastKey = k
                 // commit(), not apply(): the whole point is surviving a
                 // process death that may come a breath after the pull.
                 prefs(c).edit().putString("lastClipKey", k).commit()
+                // The catch is consumed (1.4.271): the head steps
+                // down and the line steps up, so the next catch
+                // stands ready for its own pull — and a catch the
+                // device voice heard is not pulled again later.
+                clipsPulled++
+                popHeadLocked()
             }
         }
         /** The committed dedupe key, from memory or — after a
@@ -537,8 +589,10 @@ class BubbleService : Service() {
          *  the text can be copied and delivered fresh (T2-7/T2-13). */
         fun expireClip() {
             synchronized(clipLock) {
-                clipText = null
-                pendingKey = null
+                // The head dies unconfirmed (1.4.271): the line
+                // steps up in its place — an expired catch costs
+                // its own text, never the ones behind it.
+                popHeadLocked()
             }
         }
 
@@ -559,16 +613,28 @@ class BubbleService : Service() {
          *  own birth stamp. */
         fun takeClip(c: Context): String {
             synchronized(clipLock) {
-                val t = clipText ?: return ""
-                if (System.currentTimeMillis() - clipTextAt > 20_000) {
-                    expireClip()
-                    noteTry(c, s("a stored catch went stale", "una captura guardada caducó"))
-                    return ""
+                // Stale heads expire and the line steps up
+                // (1.4.271): the pull judges the first LIVING
+                // catch, not only the one that died waiting.
+                while (true) {
+                    val t = clipText ?: return ""
+                    if (System.currentTimeMillis() - clipTextAt > 20_000) {
+                        expireClip()
+                        noteTry(c, s("a stored catch went stale", "una captura guardada caducó"))
+                        continue
+                    }
+                    val m = clipManual
+                    // The front stamp rides inside the catch
+                    // (1.4.271): the page reads it from this very
+                    // delivery, so a stamped paste standing behind
+                    // other catches can never lend its deed to the
+                    // catch pulled before it. The legacy boolean
+                    // is spent in the same step, for old pages.
+                    val f = headFront
+                    if (f) pasteFront = false
+                    confirmClipPulled(c)
+                    return JSONObject().put("t", t).put("m", m).put("f", if (f) 1 else 0).toString()
                 }
-                val m = clipManual
-                clipText = null
-                confirmClipPulled(c)
-                return JSONObject().put("t", t).put("m", m).toString()
             }
         }
         /** Latest player state pushed by the page (JSON: playing, active, title, sub). */
@@ -1166,8 +1232,19 @@ class BubbleService : Service() {
             // copy falls through as the new delivery it is.
             if (!manual) {
                 if (key == committedClipKey(c)) return
-                if (key == pendingKey) {
-                    if (System.currentTimeMillis() - clipTextAt <= 20_000) return
+                // The repeat judge searches the whole line
+                // (1.4.271): the head under its twenty-second law
+                // as always, and every catch waiting behind it —
+                // a repeat of a text still in the line is a repeat,
+                // wherever in the line it stands.
+                var dropStaleHead = false
+                synchronized(clipLock) {
+                    if (key == pendingKey) {
+                        if (System.currentTimeMillis() - clipTextAt <= 20_000) return
+                        dropStaleHead = true
+                    } else if (waitingCatches.any { it.key == key }) return
+                }
+                if (dropStaleHead) {
                     expireClip()
                     noteTry(c, s("a stored catch went stale", "una captura guardada caducó"))
                 }
@@ -1177,20 +1254,31 @@ class BubbleService : Service() {
             // spent by this manual delivery — honoured as the
             // front stamp while it is inside its twenty seconds,
             // and spent either way, so it can never leak onto a
-            // later delivery.
+            // later delivery. Since 1.4.271 the stamp is carried
+            // INSIDE the catch (its `front` fact below); the
+            // legacy boolean is still raised for old pages, and
+            // takeClip spends it when the stamped catch is pulled.
+            var front = false
             if (manual) {
-                if (pasteFrontArmed && System.currentTimeMillis() - pasteFrontArmAt <= 20_000) pasteFront = true
+                if (pasteFrontArmed && System.currentTimeMillis() - pasteFrontArmAt <= 20_000) { pasteFront = true; front = true }
                 pasteFrontArmed = false
             }
-            // The catch's three facts land as ONE step (R3-T2-4):
-            // its uncommitted key, its text and its manual flag are
+            // The catch's facts land as ONE step (R3-T2-4):
             // written under clipLock — the lock the Bridge's pull
             // snapshots and clears them under — so a pull can never
-            // pair one catch's text with another's key or flag.
+            // pair one catch's facts with another's. Since 1.4.271
+            // the step APPENDS: an empty head takes the catch, a
+            // standing head queues it behind, in copy order — the
+            // overwrite that lost Oscar's copies is gone.
             synchronized(clipLock) {
-                pendingKey = key
-                clipText = text
-                clipManual = manual
+                if (clipText == null) {
+                    pendingKey = key
+                    clipText = text
+                    clipManual = manual
+                    headFront = front
+                } else {
+                    waitingCatches.addLast(WaitingCatch(key, text, manual, front))
+                }
             }
             deliveries++
             lastDeliveryAt = System.currentTimeMillis()
@@ -1699,14 +1787,19 @@ class BubbleService : Service() {
             // working, however long its render takes — stand down. A page
             // whose pulse has not advanced since the wake, still claiming
             // to be busy, froze mid-work: climb to the reload.
-            if (clipText == null && nowAt > watchNowAt) return
-            if (clipText == null && j?.optBoolean("busy") != true) return
+            // Confirmation is counted per catch (1.4.271): this
+            // watch's catch is heard when the pulled count reaches
+            // its delivery number — a line still draining behind
+            // it does not make it unconfirmed, nor does an earlier
+            // catch's pull confirm a later one.
+            if (clipsPulled >= n && nowAt > watchNowAt) return
+            if (clipsPulled >= n && j?.optBoolean("busy") != true) return
             noteTry(this, s("the catch needed a reload", "la captura necesitó recargar"))
             wantReload = true
             ghostWake()
             return
         }
-        if (clipText == null || (alive && nowAt >= at)) return // confirmed
+        if (clipsPulled >= n || (alive && nowAt >= at)) return // confirmed
         noteTry(this, s("the catch needed a visit", "la captura necesitó una visita"))
         watchNowAt = nowAt
         ghostWake()
@@ -2641,10 +2734,33 @@ class BubbleService : Service() {
                             val hw2 = bubbleHalf()
                             val relCx = p.x + hw2
                             val nearSeat = nearestSeat(relCx, p.y + hw2)
-                            val nearCx = cornerSeat(nearSeat).first + hw2
-                            val outwardSign = if (relCx > resources.displayMetrics.widthPixels / 2) 1 else -1
-                            val pastHome = (relCx - nearCx) * outwardSign >= dp(16)
-                            val outSlide = dist >= dp(30) && pastHome && fdx * outwardSign > 0 && Math.abs(fdx.toDouble()) >= 0.55 * dist
+                            // The FINGER is the slide's judge
+                            // (1.4.271, Oscar: «it refuses to accept
+                            // to hide when I want to hide it
+                            // manually»). The 259 judge measured the
+                            // JEWEL's release centre against its
+                            // home's centre — true while the drag
+                            // followed the finger raw and the jewel
+                            // could be pushed past its seat toward
+                            // the edge. The 270 corridor clamps the
+                            // jewel's centre AT the edge bound,
+                            // which is the home's own centre: the
+                            // jewel can never again be released past
+                            // home, the test became unreachable, and
+                            // every outward slide fell through to a
+                            // plain settle — the bubble glided back
+                            // out, undocked, whatever his hand did.
+                            // The hand is not clamped: its release
+                            // point and its travel are judged, as
+                            // they were always judged for the
+                            // flick, against the home's centre and
+                            // the home's own side.
+                            val sideNow = edgeSide()
+                            val homeCx = homePosition().first + hw2
+                            val homeCy = homePosition().second + hw2
+                            val outwardSign = if (sideNow == 1) 1 else -1
+                            val pastHome = (e.rawX - homeCx) * outwardSign >= dp(16)
+                            val outSlide = (sideNow == 0 || sideNow == 1) && dist >= dp(30) && pastHome && fdx * outwardSign > 0 && Math.abs(fdx.toDouble()) >= 0.55 * dist
                             // The seat gesture keeps its priority
                             // (235/240): a fast flick that NAMES a
                             // place — the down-left diagonal from
@@ -2654,16 +2770,10 @@ class BubbleService : Service() {
                             // the gesture names no place, which is
                             // every road that points past the edge.
                             // The outward slide on a top or bottom
-                            // home (1.4.270) is the same order in
-                            // the vertical: the travel points
-                            // mostly outward, and the jewel is
-                            // released past its home's own centre
-                            // toward its edge.
-                            val sideNow = edgeSide()
+                            // home is the same order in the
+                            // vertical, judged on the finger too.
                             val outVertical = if (sideNow == 2 || sideNow == 3) {
-                                val homeCy = homePosition().second + hw2
-                                val relCy = p.y + hw2
-                                val past = if (sideNow == 2) homeCy - relCy >= dp(16) else relCy - homeCy >= dp(16)
+                                val past = if (sideNow == 2) homeCy - e.rawY >= dp(16) else e.rawY - homeCy >= dp(16)
                                 val dir = if (sideNow == 2) -1f else 1f
                                 dist >= dp(30) && past && fdy * dir > 0 && Math.abs(fdy.toDouble()) >= 0.55 * dist
                             } else false
@@ -2678,6 +2788,15 @@ class BubbleService : Service() {
                                 // place, as the slide always did.
                                 if (edgeFree()) settleFreeEdge(relCx, p.y + hw2)
                                 else setNamedHome(nearSeat)
+                                // His hand is sovereign over the
+                                // panel too (1.4.271): a slide given
+                                // while the panel stands is his
+                                // order to put the whole thing away
+                                // — the panel closes and the jewel
+                                // docks at its edge. (The automatic
+                                // wait still never docks under a
+                                // standing panel; this is the hand.)
+                                if (panel != null) collapsePanel(now = true)
                                 docked = true
                                 seatBubbleInCorner(true)
                                 fadeBubbleTo(dockAlpha())

@@ -15,7 +15,7 @@ import { PresentationSearch } from '../lib/presentation-search.tsx'
 import { launchPresentation } from '../lib/presentation-host.tsx'
 import { pronEntries, savePronEntries, type PronEntry } from '../lib/pronounce.ts'
 
-const VERSION = '1.4.270'
+const VERSION = '1.4.271'
 
 /** Running inside the Logos Android app (its WebView has no browser voices, and its storage is the app's own). */
 const IN_APP = /LogosAndroid/.test(navigator.userAgent)
@@ -498,21 +498,21 @@ export function SettingsPage() {
         <div className="list-row" data-present="set-bubble-auto">
           <div className="grow">
             <div className="t">{t('Play the clipboard')}</div>
-            <div className="d">{t('The lever. On: copy text anywhere, tap the bubble, and it plays — replacing what was playing, with an Undo so nothing is lost; opening Logos right after copying plays it too. Off: the bubble only controls playback, and pasting stays manual, as now. Android only lets Logos look at the clipboard at that tap — never in secret.')}</div>
+            <div className="d">{t('On: copy text in any app, tap the bubble, and it plays. Off: the bubble only controls playback. Logos reads the clipboard only at that tap — never in secret.')}</div>
           </div>
           <Switch label={t('Play the clipboard')} on={st.bubbleAuto} onChange={(v) => settings.set({ bubbleAuto: v })} />
         </div>
         <div className="list-row" data-present="set-copy-queue">
           <div className="grow">
             <div className="t">{t('Copy queue')}</div>
-            <div className="d">{t('Copy several texts, one after another, and hear them in order — like songs in a playlist. On: each copy lines up behind the one playing instead of replacing it; when one ends, the next begins, and the next/previous keys travel the line. The whole line can be sent to Listen later in the Library. Off: the line is erased, and a copy takes the stage as always.')}</div>
+            <div className="d">{t('On: every copy lines up behind the one playing, and they play in order. Off: a copy takes the stage at once.')}</div>
           </div>
           <Switch label={t('Copy queue')} on={st.copyQueue} onChange={(v) => settings.set({ copyQueue: v })} />
         </div>
         <div className="list-row" data-present="set-bubble-text">
           <div className="grow">
             <div className="t">{t('Words in the panel')}</div>
-            <div className="d">{t("The bubble's panel reads along: the sentence being read, in the open. On the tablet the panel widens and the sentences before and after ride along dimmed — a glance catches what the ear missed.")}</div>
+            <div className="d">{t('The panel shows the sentence being read. On the tablet it widens, with the sentences before and after dimmed beside it.')}</div>
           </div>
           <Switch label={t('Words in the panel')} on={st.bubbleText} onChange={(v) => settings.set({ bubbleText: v })} />
         </div>
@@ -527,7 +527,7 @@ export function SettingsPage() {
         <div className="list-row">
           <div className="grow">
             <div className="t">{t('Translucent when hidden')}</div>
-            <div className="d">{t('When the bubble hides at the edge of the screen, it can turn translucent. Its own opacity, only while hidden — apart from the bubble and panel opacities above.')}</div>
+            <div className="d">{t('Its own opacity, only while the bubble is hidden at the edge — separate from the bubble and panel opacities above.')}</div>
           </div>
           <Switch label={t('Translucent when hidden')} on={st.dockFade} onChange={(v) => settings.set({ dockFade: v })} />
         </div>
@@ -544,14 +544,14 @@ export function SettingsPage() {
         <div className="list-row">
           <div className="grow">
             <div className="t">{t('Separate the taps')}</div>
-            <div className="d">{t('The first tap on the hidden bubble only wakes it — it never resumes the paused audio. A later tap plays the copied text or opens the panel, as the tap always did. Off: the wake tap can start a standing player, as now.')}</div>
+            <div className="d">{t('On: the first tap on the hidden bubble only wakes it — it never starts the paused audio. Off: that tap can start it.')}</div>
           </div>
           <Switch label={t('Separate the taps')} on={st.bubbleSeparateTaps} onChange={(v) => settings.set({ bubbleSeparateTaps: v })} />
         </div>
         <div className="list-row">
           <div className="grow">
             <div className="t">{t('Hide while playing')}</div>
-            <div className="d">{t('On: once the audio starts, the bubble hides at its edge after its usual wait and keeps playing; when the audio ends, it stays hidden. Off: the bubble stays out while it plays, so the ring can be seen, and hides when the audio ends.')}</div>
+            <div className="d">{t('On: the bubble hides while the audio plays. Off: it stays out while playing. When the audio ends, it hides either way.')}</div>
           </div>
           <Switch label={t('Hide while playing')} on={st.bubbleHideWhilePlaying} onChange={(v) => settings.set({ bubbleHideWhilePlaying: v })} />
         </div>
