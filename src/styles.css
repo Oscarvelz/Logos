@@ -666,6 +666,15 @@ input[type='range']::-moz-range-thumb { width: 22px; height: 22px; border-radius
    everything they leave. 250 folded the card's own furniture —
    Oscar's word: not smaller, lower. */
 .listen-page[data-player-low] .listen-side .desk { display: none; }
+/* 1.4.272 (Oscar, 2026-12-02): the lowered player drops
+   COMPLETELY, as it does while playing — the wide side column's
+   Continue card goes with the desk (on the phone the same card
+   folds by its own glide, in ListenPage), and the player's
+   readiness notes (the low-hide pair: preparing in the
+   background, all audio ready) leave the card, so nothing of
+   the house stands between the reader and the text. */
+.listen-page[data-player-low] .listen-side .continue-card { display: none; }
+.listen-page[data-player-low] .engine-note.low-hide { display: none; }
 @media (min-width: 1200px) {
   .listen-page[data-player-low] .listen-side { justify-content: flex-end; }
 }

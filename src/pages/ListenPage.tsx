@@ -242,12 +242,16 @@ export function ListenPage() {
           Continue card folds itself away (Oscar, 2026-11-14): the
           text takes the whole stage. When the audio stops, the card
           unfolds back — since 1.4.167 both ways on the immersive
-          glide's own clock. Tablet (wide) has room to spare, so there
-          the card never folds at all: it lives below the player, in
-          the side column (Oscar, 2026-11-14) — rendered there, not
-          here. */}
+          glide's own clock. Since 1.4.272 the lowered player folds
+          it too (Oscar, 2026-12-02): the arrow that lowers the
+          player with nothing playing must do what playing does —
+          the card folds, the readiness note hides, and the reading
+          window takes everything. Tablet (wide) has room to spare,
+          so there the card never folds at all: it lives below the
+          player, in the side column (Oscar, 2026-11-14) — rendered
+          there, not here; the lowered state hides it by CSS. */}
       {!wide && (
-        <div className={`continue-fold${s.playing || s.buffering || cp.playing ? '' : ' open'}`} aria-hidden={s.playing || s.buffering || cp.playing}>
+        <div className={`continue-fold${s.playing || s.buffering || cp.playing || low.lowered ? '' : ' open'}`} aria-hidden={s.playing || s.buffering || cp.playing || low.lowered}>
           <div className="set-fold-in">
             <ContinueRow onResume={() => setEditing(false)} />
           </div>
@@ -371,11 +375,19 @@ export function ListenPage() {
               <span className="bar"><i style={{ width: `${s.cushion.need > 0 ? Math.min(100, Math.round((s.cushion.have / s.cushion.need) * 100)) : 3}%` }} /></span>
             </div>
           )}
+          {/* The readiness notes (1.4.272): while the player is
+              lowered they hide with the rest of the house — these
+              lines never show while playing (both branches require
+              a stopped session), and the lowered state is the
+              playing state's twin: the player drops completely and
+              the text window takes everything (Oscar, 2026-12-02).
+              The low-hide class is theirs alone; the cushion note,
+              the engine's own note and the error notes stay. */}
           {!s.playing && !s.cushion && s.active && s.text === text && s.segments.length > 0 && (() => {
             const ready = s.rendered.filter(Boolean).length
             return ready < s.segments.length ? (
-              <div className="engine-note"><span>{t('Preparing the audio in the background · {r} of {n} sentences ready', { r: ready, n: s.segments.length })}</span><span className="bar"><i style={{ width: `${Math.round((ready / s.segments.length) * 100)}%` }} /></span></div>
-            ) : <div className="engine-note"><span>{t('All audio ready · it will read without stopping')}</span></div>
+              <div className="engine-note low-hide"><span>{t('Preparing the audio in the background · {r} of {n} sentences ready', { r: ready, n: s.segments.length })}</span><span className="bar"><i style={{ width: `${Math.round((ready / s.segments.length) * 100)}%` }} /></span></div>
+            ) : <div className="engine-note low-hide"><span>{t('All audio ready · it will read without stopping')}</span></div>
           })()}
           <EngineNote />
           {s.error && <div className="error-note">{s.error}</div>}

@@ -1,3 +1,16 @@
+# Logos 1.4.272 — The lowered player takes the whole stage (Oscar, 2026-12-02)
+
+Oscar's order, with four screenshots of the paused Listen page: when he lowers the player with the arrow key while nothing is playing, he wants it to also hide the Continue Listening card at the top and the «All audio ready · it will read without stopping» note at the bottom — «que la flechita simplemente hace lo que sucede cuando estoy reproduciendo un audio. Baja el reproductor… para incrementar el tamaño de la ventana de lectura.»
+
+What stood: the lowered state (1.4.251) hid the desk and the rail and settled the player at the foot, but the phone's Continue card stayed open above the text (it folds only while something plays, Oscar 2026-11-14) and the readiness notes stayed inside the player card (both branches render only while stopped — they can never show during play, so the lowered state showed furniture the playing state never has).
+
+The deeds:
+- ListenPage.tsx: the phone Continue fold's condition gains `low.lowered` — lowered, the card folds away on the same glide it uses for play, and unfolds when the player rises.
+- The two readiness branches (preparing in the background / all audio ready) carry the class `low-hide`; styles.css hides `.engine-note.low-hide` and the wide side column's `.continue-card` under `[data-player-low]`. The cushion note, the engine's own note and the error notes are untouched — work in progress and failures still speak.
+- On the tablet the lowered state already hid the desk; the side column's Continue card now goes with it.
+
+## Presentation impact
+The `listen-nav-pin` key's lowered deed grows: while nothing plays, lowering the player now also folds the Continue Listening card (phone; hidden in the side column on tablet) and hides the player's readiness notes, exactly as the playing state presents. No anchors minted or retired; the stage fiction may mirror the lowered Listen surface (no Continue card, no readiness note) at its own pace.
 # Logos 1.4.271 — The line of catches; the finger judges the slide; short Settings texts (Oscar, 2026-12-01)
 
 Oscar's three findings on 1.4.270, in his words: «Copié 4 textos seguidos y solo registró 2»; «this setting is not really working. It's on, and it's not doing it. I can still see the bubble, and it refuses to accept to hide when I want to hide it manually»; «this text is convoluted. Make it simpler… Saying much with less is better than paragraphs.»
