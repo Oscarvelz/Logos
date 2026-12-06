@@ -1,3 +1,15 @@
+# Logos 1.4.280 — The bottom anchor tracks the settled height (Oscar, 2026-12-06)
+
+Oscar's verdict on 1.4.278, with his photo (the bubble docked at the bottom-left): the transition problem remains at the bottom — at ANY bottom position — while the seats above are fine.
+
+What the 278 cure missed, read in the seat judge: the layout listener set the anchor from the panel's height at its FIRST layout and removed itself. But a bottom seat's height is not settled at the first layout — the seat judge (seatAbove / seatAboveCentred) shrinks the words window so the panel fits above the bubble, and that shrink takes effect one layout later. For any text long enough to make the words yield — his real texts, most times — the panel's true height arrives after the listener has gone home, and the growth still anchors off the real bottom edge by exactly the yielded amount. Short texts settled at once, which is why the fault could look occasional while living at every bottom seat.
+
+The deed: the listener now stands for the panel's whole life. The first layout still re-judges the seat by the real height (as in 278); EVERY layout then keeps the pivot on the panel's current bottom edge, so when the words yield settles, the anchor settles with it — before the growth's next frame, since the growth reads its pivot at draw time. At rest the panel stands at scale 1, where an anchor update draws nothing, so the standing listener costs nothing and changes nothing outside the birth. Top seats remain untouched, byte for byte.
+
+No bench exists for the shell's animation — the Android CI compile is the gate and Oscar's phone the judge, as with every shell deed.
+
+## Presentation impact
+None: a shell animation anchor, no stage surface. No relay.
 # Logos 1.4.279 — The back key, heard by the floating window itself (Oscar, 2026-12-06)
 
 Oscar's order: the back button still does not close the floating widget's queue window — «no reconoce cuando estoy tocando el botón de ir hacia atrás en mi teléfono». He praised the rest; this one deed was still missing.

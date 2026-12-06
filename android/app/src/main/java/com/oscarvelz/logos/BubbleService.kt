@@ -4480,28 +4480,35 @@ class BubbleService : Service() {
         // Once laid out, its real height gets the final word on the spot.
         stage.post { positionPanel() }
         if (seatBottom) {
-            // The bottom anchor, corrected AT the layout (1.4.278).
-            // dp(320) above is only the height's guess until the
-            // stage is measured, and the growth reads its pivot at
-            // draw time — no frame can be drawn before the first
-            // layout, so a correction made inside the layout pass
-            // is in place before the first frame is seen. The
-            // 1.4.277 cure waited on the posted pass instead, and a
-            // post lands before or after the layout by timing
-            // alone: most times the height still did not exist
-            // (pivot 0, a growth from the wrong edge), sometimes
-            // it did — the intermittency Oscar caught. The layout
-            // listener is the one guaranteed moment: it fires
-            // inside the layout pass, before any draw, with the
-            // real height in hand; the seat is re-judged there
-            // too, so seat and anchor agree from the first frame.
+            // The bottom anchor, kept true at every layout
+            // (1.4.278; made standing 1.4.280). dp(320) above is
+            // only the height's guess until the stage is measured,
+            // and the growth reads its pivot at draw time — no
+            // frame can be drawn before the first layout, so a
+            // correction made inside the layout pass is in place
+            // before the first frame is seen. (The 1.4.277 cure
+            // waited on the posted pass instead, and a post lands
+            // before or after the layout by timing alone — the
+            // intermittency Oscar caught.) But the first layout is
+            // not the panel's settled height: for a bottom seat
+            // the seat judge shrinks the words window to fit, and
+            // that shrink lands one layout later — the 1.4.278
+            // listener set the anchor from the height BEFORE the
+            // shrink and went home, so for any text long enough to
+            // yield, the growth still anchored off the real edge.
+            // The listener now stands for the panel's whole life:
+            // the first layout re-judges the seat by the real
+            // height, and EVERY layout keeps the anchor on the
+            // panel's current bottom edge, so seat and anchor
+            // agree from the first frame and stay agreed. At rest
+            // (scale 1) an anchor update draws nothing.
             stage.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+                var seated = false
                 override fun onLayoutChange(v: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, orr: Int, ob: Int) {
-                    if (b - t <= 0) return
-                    v.removeOnLayoutChangeListener(this)
-                    if (panel !== v) return
-                    positionPanel()
-                    v.pivotY = v.height.toFloat()
+                    val h = b - t
+                    if (h <= 0 || panel !== v) return
+                    if (!seated) { seated = true; positionPanel() }
+                    if (v.pivotY != h.toFloat()) v.pivotY = h.toFloat()
                 }
             })
         }
