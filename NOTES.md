@@ -1,3 +1,11 @@
+# Logos 1.4.275 — The centred seat breathes (Oscar, 2026-12-06)
+
+Oscar's verdict on 1.4.274's centred seat, with his photo: «Perfecto, lo centraste, eso era lo que quería.» One refinement: lower the window a little, so the bubble sits with a small space above the panel's edge instead of on top of the window as it stands — and the same in the mirror below.
+
+The deed (BubbleService.positionPanel): the centred top seat now begins a bubble's radius plus 6dp below the bubble's centre — the bubble rests whole just above the panel's top edge with a small gap between them — and seatAboveCentred keeps the same measure mirrored: the panel's bottom edge stops a radius plus 6dp above the bubble's centre. The fit laws are untouched (the words still yield first; a too-tall panel still clamps to its margin). Corner seats, middle seats and free left/right homes are untouched, graze included.
+
+## Presentation impact
+None: a refinement of the floating panel's placement, shell conduct with no stage surface (as the centred seat itself, 1.4.274). No relay.
 # Logos 1.4.274 — The panel centres on the bubble; the line's order is his (Oscar, 2026-12-06)
 
 Four orders from Oscar in one sitting, the first with his photo.

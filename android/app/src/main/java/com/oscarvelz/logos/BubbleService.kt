@@ -4519,16 +4519,16 @@ class BubbleService : Service() {
         // is read off that place — the same place gives the same
         // arrangement every time.
         val homeCorner = homeSeat()
-        // THE CENTRED SEAT (1.4.274, Oscar's photo): a bubble resting
-        // on the TOP or BOTTOM edge — a free edge point, the only
-        // homes those edges have — is not a corner, and the panel no
-        // longer seats it as one. The panel centres itself on the
-        // bubble: its top edge (top home) or its bottom edge
-        // (bottom home, the mirror) rests on the bubble's centre
-        // line, so the bubble's head sits centred on the panel's
-        // edge, straddling it, and the panel opens straight down
-        // or straight up. The screen's margins still bound the
-        // centring, as they bound every seat.
+        // THE CENTRED SEAT (1.4.274, Oscar's photo; the breath
+        // 1.4.275): a bubble resting on the TOP or BOTTOM edge — a
+        // free edge point, the only homes those edges have — is
+        // not a corner, and the panel no longer seats it as one.
+        // The panel centres itself on the bubble and opens
+        // straight down (top home) or straight up (bottom home,
+        // the mirror), keeping a small space between the bubble
+        // and its edge: the bubble sits just off the window,
+        // centred over it, never on it. The screen's margins still
+        // bound the centring, as they bound every seat.
         val centredHome = edgeFree() && (edgeSide() == 2 || edgeSide() == 3)
         seatRight = if (centredHome) cx >= sw2 / 2 else homeCorner % 2 == 1
         val bottomCorner = homeCorner in 2..3
@@ -4566,18 +4566,21 @@ class BubbleService : Service() {
             val phF = ph - (wvNat - target)
             return (cy - d - phF).coerceAtLeast(margin)
         }
-        // The centred mirror (1.4.274): for a bottom-edge home the
-        // panel's BOTTOM edge rests on the bubble's centre line, so
-        // its top is a full panel height above that line; the words
-        // yield toward the top exactly as seatAbove's do, and a
-        // panel too tall even then clamps to the top margin and
-        // stops short of the bubble, as seatAbove's fallback does.
+        // The centred mirror (1.4.274; the breath 1.4.275): for a
+        // bottom-edge home the panel's BOTTOM edge rests a little
+        // above the bubble — its top is a full panel height above
+        // the bubble's top plus the same small gap the top seat
+        // keeps; the words yield toward the top exactly as
+        // seatAbove's do, and a panel too tall even then clamps to
+        // the top margin and stops short of the bubble, as
+        // seatAbove's fallback does.
         fun seatAboveCentred(): Int {
+            val rest = cy - r - dp(6)
             var target = wvNat
-            if (wvOn && cy - ph < margin) target = (wvNat - (margin - (cy - ph))).coerceAtLeast(dp(36))
+            if (wvOn && rest - ph < margin) target = (wvNat - (margin - (rest - ph))).coerceAtLeast(dp(36))
             if (wvOn && target != wvH) { wv!!.layoutParams.height = target; wv.requestLayout(); wvH = target }
             val phF = ph - (wvNat - target)
-            return (cy - phF).coerceAtLeast(margin)
+            return (rest - phF).coerceAtLeast(margin)
         }
         // A middle seat (1.4.233) has no up or down of its own: the
         // panel unfolds BELOW when its natural height fits below
@@ -4594,7 +4597,11 @@ class BubbleService : Service() {
         p.y = if (seatBottom) {
             if (centredHome) seatAboveCentred() else seatAbove(cy - d - ph)
         } else {
-            seatBelow(if (centredHome) cy else cy + d)
+            // The centred top seat breathes (1.4.275, Oscar): the
+            // panel drops a little, so the bubble sits just above
+            // its top edge with a small space between them — not
+            // straddling the window as the first centred seat did.
+            seatBelow(if (centredHome) cy + r + dp(6) else cy + d)
         }
         panelPivotX = if (centredHome) (cx - p.x).toFloat() else null
         // The grip rides the corner opposite the seated one — the free one.
