@@ -11,7 +11,7 @@ import { queue, queueItems, currentItem, currentIndex, enqueue, enqueueRef, enqu
 import { alignWords, wordAtTime } from '../player/wordsync.ts'
 import { cancelDevice } from '../engine/device-voice.ts'
 import { readClipboard } from './clipboard.ts'
-import { describeText } from './describe.ts'
+import { describeText, uniqueTitle } from './describe.ts'
 import { detectLang } from './text.ts'
 import { VOICES, favoriteVoices } from './voices.ts'
 import { nowReadingFor } from './book/nowreading.ts'
@@ -153,6 +153,24 @@ if (resumeCard) {
   }
 }
 const sessionTitle = (text: string) => nowReadingFor(text)?.title || describeText(text.slice(0, 12000), detectLang(text.slice(0, 2000)).lang).title || 'your text'
+
+/** The queue's own naming (Oscar, 1.4.276): a copied text's title
+ *  in the line must say which text it is and must not repeat —
+ *  two «Sobre estado» in one line are one name too few, and a
+ *  bare link or a lone first topic says almost nothing. A title
+ *  that already names its text well (a heading, a person) stands
+ *  as the session title gives it, while it is free; a bare one —
+ *  a single topic word, the generic fallback, a link — and any
+ *  title the line already wears go through the candidate ladder
+ *  in describe.ts, which pairs topics before singling them and
+ *  never returns a name the line has. */
+function queueTitle(text: string): string {
+  const taken = new Set(queueItems().map((i) => i.title))
+  const base = sessionTitle(text)
+  const bare = !base || /^https?:\/\//i.test(base) || base === 'Un texto para escuchar' || base === 'A Text to Listen To' || /^(Sobre|On) \S+$/.test(base) || /^\S+$/.test(base)
+  if (!bare && !taken.has(base)) return base
+  return uniqueTitle(text.slice(0, 12000), detectLang(text.slice(0, 2000)).lang, taken)
+}
 
 /** A clipboard text takes the stage: it replaces what was playing, with an Undo. */
 export function playClipboardText(raw: string) {
@@ -352,7 +370,7 @@ export function queueArrival(raw: string): boolean {
   const s = listen.get()
   if (s.active && textKey(s.text) === key) return true
   if (currentItem()?.key === key) return true
-  const item = enqueue(text, sessionTitle(text), estimateSeconds(text, 1), settings.get().queueNewestFirst)
+  const item = enqueue(text, queueTitle(text), estimateSeconds(text, 1), settings.get().queueNewestFirst)
   if (!item) { toast(t('Already in the queue'), undefined, 2500); return true }
   const cp = clipPlayer.get()
   const clipBusy = !!cp.key && !cp.key.startsWith('preview:') && cp.playing
@@ -384,7 +402,7 @@ export function queueFrontArrival(raw: string): boolean {
   if (s.active && textKey(s.text) === key) return true
   const cur = currentItem()
   if (cur && cur.key === key) return true
-  const item = enqueueFront(text, sessionTitle(text), estimateSeconds(text, 1))
+  const item = enqueueFront(text, queueTitle(text), estimateSeconds(text, 1))
   if (cur) queueRemove(cur.id)
   playQueueItem(item)
   return true

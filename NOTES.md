@@ -1,3 +1,18 @@
+# Logos 1.4.276 — The line names its texts so no two sound alike (Oscar, 2026-12-06)
+
+Oscar's order, relayed with his photo of the line (items 3–9): the queue must name copied texts more uniquely, so titles never repeat — by ear one title must be told from another, now that the reader announces them (1.4.273). Same length as always, more useful per the text, without repeating. His photo's evidence: two items both «Sobre estado», and others that name nothing («https://drive», «On Report», «Perfecto»).
+
+What stood: a copy's title was the session title (describeText's ladder) — a single frequent word becomes «Sobre estado» for every text about estado; a first line that is a bare link became the title whole; a lone first word («Perfecto.») became the title too.
+
+The deed, in the queue's own naming only (the Listen header keeps describeText as it was):
+- describe.ts gains the candidate ladder (titleCandidates) and the picker (uniqueTitle): the text's own heading first (never a bare link), its people, then its topics IN PAIRS before singles («Sobre estado y turno», «On Report and summary»), then single topics, then a standing first sentence — a lone first word is a verdict, not a name, and is skipped when the text says more. Generated candidates keep the standing short measure (≤32). A name-and-topic variant stands behind the bare name title, gated on the name being mentioned at least twice (a single capitalised sentence-opener is not a person — the battery caught «Cada» and «Revisa» posing as names before this gate).
+- bubble.ts gains queueTitle: a title that already names its text well (a heading, a person) stands while it is free; a bare one — a single topic word, a single word at all, the generic fallback, a link — and any title the line already wears go through the ladder, and the picker returns the first name the line is not wearing. When every candidate is taken (the same text lined up twice), the title takes a number: no two items in the queue ever answer to the same name.
+- Both arrival doors use it (the tail through queueArrival, the confirmed paste through queueFrontArrival). Books and recordings keep their Library names — his words were copied texts.
+
+Judged by test/wave276-titles.ts (12 legs): topic pairs part two same-first-topic reports in both languages, no candidate is a link, a link-led text is named by its topic, the repeated text takes its own name, the lone verdict word names nothing, and the measure holds.
+
+## Presentation impact
+None: the titles are content the line already shows and speaks; no surface, row or control changes. No relay.
 # Logos 1.4.275 — The centred seat breathes (Oscar, 2026-12-06)
 
 Oscar's verdict on 1.4.274's centred seat, with his photo: «Perfecto, lo centraste, eso era lo que quería.» One refinement: lower the window a little, so the bubble sits with a small space above the panel's edge instead of on top of the window as it stands — and the same in the mirror below.

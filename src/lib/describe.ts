@@ -148,6 +148,65 @@ export function describeText(text: string, lang: Lang): TextInfo {
   return { title, summary: summary && summary !== title ? summary : undefined, generated: true }
 }
 
+/**
+ * Candidate titles for one text (Oscar, 1.4.276): the queue must
+ * name its copies so no two sound alike — a title is how he tells
+ * one reading from another BY EAR, now that the reader announces
+ * them. The ladder runs most specific first: the text's own
+ * heading (never a bare link — a link names nothing), its people,
+ * then its topics in PAIRS before singles, so «Sobre estado y
+ * turno» says more than «Sobre estado» alone and two reports
+ * about the same first topic still part on the second. Generated
+ * candidates keep the standing titles' short measure (≤32).
+ */
+export function titleCandidates(text: string, lang: Lang): string[] {
+  const clean = plainText(text.trim())
+  if (!clean) return []
+  const es = lang === 'es'
+  const out: string[] = []
+  const push = (s: string | null | undefined, generated = true) => {
+    if (!s) return
+    const t = s.trim()
+    if (!t || out.includes(t)) return
+    if (generated && t.length > 32) return
+    out.push(t)
+  }
+  const head = headingLine(clean)
+  if (head && !/^https?:\/\//i.test(head) && !/^www\./i.test(head)) push(head, false)
+  const nm = names(clean, lang)
+  const kw = [...keywords(clean, lang).entries()].filter(([w]) => !nm.some((n) => n.name.toLowerCase().includes(w))).sort((a, b) => b[1] - a[1])
+  const top = nm[0], second = nm[1]
+  const about = (w: string) => (es ? `Sobre ${w}` : `On ${cap(w)}`)
+  if (top && second && top.n >= 2 && second.n >= 2) push(cap(`${withArticle(shortName(top.name, 18), es)} ${es ? 'y' : 'and'} ${withArticle(shortName(second.name, 18), es)}`))
+  if (top && top.n >= 2) push(es ? `Sobre ${withArticle(shortName(top.name, 32), true)}` : `On ${withArticle(shortName(top.name, 32), false)}`)
+  if (top && top.n >= 2 && kw[0]) push(es ? `Sobre ${withArticle(shortName(top.name, 32), true)} y ${kw[0][0]}` : `On ${withArticle(shortName(top.name, 32), false)} and ${kw[0][0]}`)
+  if (kw[0] && kw[1]) push(es ? `Sobre ${kw[0][0]} y ${kw[1][0]}` : `On ${cap(kw[0][0])} and ${kw[1][0]}`)
+  for (const [w] of kw.slice(0, 4)) push(about(w))
+  if (top && top.name.includes(' ')) push(es ? `Sobre ${withArticle(shortName(top.name, 32), true)}` : `On ${withArticle(shortName(top.name, 32), false)}`)
+  const allSentences = sentences(clean)
+  const first = allSentences[0] ?? ''
+  // A lone first word («Perfecto.») is a verdict, not a name —
+  // when the text says more after it, its topics name it better.
+  if (first.length <= 48 && !/^https?:\/\//i.test(first) && !(!/\s/.test(first.replace(/[.…]+$/, '')) && allSentences.length > 1)) push(first.replace(/[.…]+$/, ''), false)
+  push(es ? 'Un texto para escuchar' : 'A Text to Listen To')
+  return out
+}
+
+/**
+ * The first candidate the line is not already wearing (1.4.276);
+ * when every candidate is taken — the same text lined up twice —
+ * the title takes a number, so no two items in the queue ever
+ * answer to the same name.
+ */
+export function uniqueTitle(text: string, lang: Lang, taken: Set<string>): string {
+  const cands = titleCandidates(text, lang)
+  for (const c of cands) if (!taken.has(c)) return c
+  const base = cands[0] ?? (lang === 'es' ? 'Un texto para escuchar' : 'A Text to Listen To')
+  let n = 2
+  while (taken.has(`${base} ${n}`)) n++
+  return `${base} ${n}`
+}
+
 // Chrome's built-in on-device summarizer, when the phone already has it. Never triggers a model download.
 export async function aiDescribe(text: string): Promise<{ title?: string; summary?: string } | null> {
   try {
