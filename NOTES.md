@@ -1,3 +1,15 @@
+# Logos 1.4.277 — The mirror's birth grows from its own edge (Oscar, 2026-12-06)
+
+Oscar's verdict on 1.4.275: «Correcto, hiciste lo que te pedí.» One fault left, in the transition alone: tapping the bubble at the BOTTOM home (the mirror), the window's appearance is abrupt — not as it should be. The top seat's transition was not faulted.
+
+Found in BubbleService.openPanel: the panel is born growing (scale 0.86 → 1, 190 ms) out of a pivot point. For a top seat the pivot's height is 0 — the panel's top edge exactly, true by birth. For a bottom seat the pivot's height was dp(320): a GUESS at the panel's height, made because the real height does not exist until the layout. The panel therefore grew from a point that was not its bottom edge (above it or below it by however much the guess missed), while the standing post pass re-seated the window by its real height mid-birth. Two wrongs in the same 190 ms — the abrupt mirror he felt. Bottom corner seats carried the same guess; the centred mirror is where his hand found it.
+
+The deed: the bottom seat's birth now waits for the layout. The panel stands invisible (alpha 0, as it already did at birth) while the post pass re-seats it by its real height; only then does it grow, with its pivot on its REAL bottom edge (stage.height) — the same truth the top seat always had. The guard (panel === stage) keeps a panel closed before its first layout from being animated after the fact. Nothing else moves: same duration, same curve, same growth, top seats untouched.
+
+No bench exists for the shell's animation — the Android CI compile is the gate and Oscar's phone the judge, as with every shell deed.
+
+## Presentation impact
+None: a shell animation anchor, no stage surface. No relay.
 # Logos 1.4.276 — The line names its texts so no two sound alike (Oscar, 2026-12-06)
 
 Oscar's order, relayed with his photo of the line (items 3–9): the queue must name copied texts more uniquely, so titles never repeat — by ear one title must be told from another, now that the reader announces them (1.4.273). Same length as always, more useful per the text, without repeating. His photo's evidence: two items both «Sobre estado», and others that name nothing («https://drive», «On Report», «Perfecto»).

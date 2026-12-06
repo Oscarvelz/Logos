@@ -4446,12 +4446,31 @@ class BubbleService : Service() {
         // A short, smooth birth: the panel grows out of the λ's own position.
         val bp2 = bubbleParams
         stage.pivotX = panelPivotX ?: if (seatRight) panelWidth().toFloat() else 0f
-        // It grows out of the very corner that grazes the λ.
-        stage.pivotY = if (seatBottom) dp(320).toFloat() else 0f
         stage.scaleX = 0.86f; stage.scaleY = 0.86f; stage.alpha = 0f
-        stage.animate().scaleX(1f).scaleY(1f).alpha(panelAlpha()).setDuration(190).setInterpolator(DecelerateInterpolator()).start()
+        if (seatBottom) {
+            // The bottom seat's birth waits for the layout (1.4.277,
+            // Oscar: the mirror's transition was abrupt). Its anchor
+            // is the panel's own bottom edge, and before the layout
+            // that height does not exist — dp(320) stood in for it,
+            // so the panel grew from a point that was not its edge
+            // while its seat was corrected mid-birth by the post
+            // pass below. Now the pass re-seats it by its real
+            // height first and only then does it grow, from its
+            // real edge — as the top seat always has, whose anchor
+            // (the top edge) is 0 by birth and never a guess.
+        } else {
+            // It grows out of the very corner that grazes the λ.
+            stage.pivotY = 0f
+            stage.animate().scaleX(1f).scaleY(1f).alpha(panelAlpha()).setDuration(190).setInterpolator(DecelerateInterpolator()).start()
+        }
         // Once laid out, its real height gets the final word on the spot.
-        stage.post { positionPanel() }
+        stage.post {
+            positionPanel()
+            if (seatBottom && panel === stage) {
+                stage.pivotY = stage.height.toFloat()
+                stage.animate().scaleX(1f).scaleY(1f).alpha(panelAlpha()).setDuration(190).setInterpolator(DecelerateInterpolator()).start()
+            }
+        }
         refreshPanel()
         // The tap that opened the panel is the moment Android allows: with the
         // lever on, what was just copied takes the stage.
