@@ -1,3 +1,17 @@
+# Logos 1.4.282 — Hide while playing covers the pause too (Oscar, 2026-12-06)
+
+Oscar's question first: after some time without playing, the floating player does not hide itself — was some setting of his doing that? The answer, verified in the code: no setting gates the automatic hide; what held the bubble out was his own norm of 1.4.260 — a reading paused mid-way keeps its bubble and ring in sight, and the dock waits for the audio to finalize. His screenshot carried the ring: a reading stood unfinished.
+
+His cure, his words: «Selecting this setting on will also mean that the bubble while playing or in pause will hide itself? That way we kill two birds with a bullet.»
+
+The deed: the «Hide while playing» switch (bubbleHideWhilePlaying, 1.4.270) now reaches the pause. In dockRun, the mid-audio hold binds only while the switch is off — with it on, a reading paused mid-way docks like a sounding one, and stays hidden when the audio ends. In applyBehavior, a standing paused reading counts with the sounding ones: flipping the switch on docks a paused reading, and flipping it off while docked under either state brings the jewel back out. With the switch off, the house law stands whole and untouched: playing keeps the bubble out for the ring, a paused mid-way reading holds it out, the finish docks it, and his hand's outward slide hides it at any time regardless.
+
+The switch's Settings description now says the whole deed in both languages, kept short under his 1.4.271 law: «On: the bubble hides while the audio plays, and while it stands paused. Off: it stays out while playing or paused. When the audio ends, it hides either way.»
+
+No bench exists for the shell's dock — the Android CI compile is the gate and Oscar's phone the judge, as with every shell deed.
+
+## Presentation impact
+One Settings description text changed in both languages (the «Hide while playing» row). Relayed to the Presentation lane for its register, as with 1.4.271's short texts.
 # Logos 1.4.281 — A stalled visit leaves at the fair window (Oscar, 2026-12-06)
 
 Oscar's report, with his photo (the full black, the docked bubble's ring at the left edge): he still catches black windows now and then, less often than before — when the voice does not load.

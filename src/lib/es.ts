@@ -206,7 +206,7 @@ export const ES: Record<string, string> = {
   'Separate the taps': 'Separar los toques',
   'On: the first tap on the hidden bubble only wakes it — it never starts the paused audio. Off: that tap can start it.': 'Activado: el primer toque sobre la burbuja escondida solo la despierta — nunca arranca el audio pausado. Apagado: ese toque sí puede arrancarlo.',
   'Hide while playing': 'Ocultarse mientras reproduce',
-  'On: the bubble hides while the audio plays. Off: it stays out while playing. When the audio ends, it hides either way.': 'Encendido: la burbuja se esconde mientras el audio reproduce. Apagado: permanece fuera mientras reproduce. Cuando el audio termina, se esconde de todos modos.',
+  'On: the bubble hides while the audio plays, and while it stands paused. Off: it stays out while playing or paused. When the audio ends, it hides either way.': 'Encendido: la burbuja se esconde mientras el audio reproduce y mientras está en pausa. Apagado: permanece fuera mientras reproduce o está en pausa. Cuando el audio termina, se esconde de todos modos.',
   'Dim when idle': 'Atenuar en reposo',
   'Untouched for a few seconds, the bubble fades to a whisper so it never competes with what you are doing. Off: it keeps the transparency you set, always.': 'Sin tocarla por unos segundos, la burbuja se atenúa hasta un susurro para nunca competir con lo que estás haciendo. Apagado: mantiene siempre la transparencia que fijaste.',
   'Bubble size': 'Tamaño de la burbuja',

@@ -2125,7 +2125,13 @@ class BubbleService : Service() {
         handler.post {
             if (bubble == null || panel != null) return@post
             val sounding = NativeSpeaker.playing || playingNow
-            if (!sounding) return@post
+            // The switch's reach (1.4.282): a reading standing
+            // paused mid-way counts with the sounding ones, so
+            // flipping «Hide while playing» on docks a paused
+            // reading too, and flipping it off while docked
+            // under either state brings the jewel back out.
+            val standing = sounding || midAudio()
+            if (!standing) return@post
             if (hideWhilePlaying(this)) { if (!docked) armDockTimer(1_200) }
             else if (docked) undockBubble()
         }
@@ -3063,7 +3069,12 @@ class BubbleService : Service() {
         // FINALIZE. His hand stays sovereign: the outward
         // slide hides it whenever HE orders it — this guard
         // binds only the automatic wait.
-        if (midAudio()) { dockHold("audio paused mid-way"); armDockTimer(); return@Runnable }
+        // His extension of the norm (1.4.282): the «Hide while
+        // playing» switch now covers the pause too — with it
+        // on, a reading paused mid-way hides like a sounding
+        // one (two birds with one bullet, his words), and the
+        // norm below binds only while the switch is off.
+        if (midAudio() && !hideWhilePlaying(this)) { dockHold("audio paused mid-way"); armDockTimer(); return@Runnable }
         lastDockHold = ""
         dockBubble()
     }

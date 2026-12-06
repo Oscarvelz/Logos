@@ -15,7 +15,7 @@ import { PresentationSearch } from '../lib/presentation-search.tsx'
 import { launchPresentation } from '../lib/presentation-host.tsx'
 import { pronEntries, savePronEntries, type PronEntry } from '../lib/pronounce.ts'
 
-const VERSION = '1.4.281'
+const VERSION = '1.4.282'
 
 /** Running inside the Logos Android app (its WebView has no browser voices, and its storage is the app's own). */
 const IN_APP = /LogosAndroid/.test(navigator.userAgent)
@@ -574,7 +574,7 @@ export function SettingsPage() {
         <div className="list-row">
           <div className="grow">
             <div className="t">{t('Hide while playing')}</div>
-            <div className="d">{t('On: the bubble hides while the audio plays. Off: it stays out while playing. When the audio ends, it hides either way.')}</div>
+            <div className="d">{t('On: the bubble hides while the audio plays, and while it stands paused. Off: it stays out while playing or paused. When the audio ends, it hides either way.')}</div>
           </div>
           <Switch label={t('Hide while playing')} on={st.bubbleHideWhilePlaying} onChange={(v) => settings.set({ bubbleHideWhilePlaying: v })} />
         </div>
