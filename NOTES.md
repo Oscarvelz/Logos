@@ -1,3 +1,17 @@
+# Logos 1.4.279 — The back key, heard by the floating window itself (Oscar, 2026-12-06)
+
+Oscar's order: the back button still does not close the floating widget's queue window — «no reconoce cuando estoy tocando el botón de ir hacia atrás en mi teléfono». He praised the rest; this one deed was still missing.
+
+What stood: the 1.4.274 ladder lives in MainActivity.onBackPressed, so it hears the key only while the Logos app itself is in front. Over another app — the floating widget's whole reason to exist — the press went to the app underneath and the panel stood. Read in the shell: the panel's window was never deaf by flag (its LayoutParams carry NOT_TOUCH_MODAL | WATCH_OUTSIDE_TOUCH, no NOT_FOCUSABLE); it simply never took the key focus, and no view in it listened for keys.
+
+The deed (BubbleService.openPanel): while the panel stands, its stage takes the key focus (isFocusableInTouchMode, requestFocus at birth and once more posted, in case the window was not yet attached) and wears a key listener. KEYCODE_BACK on ACTION_UP climbs the same ladder the activity's rung climbs: a standing card (saveHint) is dismissed first, then the queue list closes, then the panel collapses. When the panel closes its window dies, and the key focus returns to the app below on its own. The bubble alone never takes the focus — its window keeps FLAG_NOT_FOCUSABLE — so with no panel standing, the back key remains the other app's, exactly as settled in 1.4.274; what changes is only that the standing panel now hears it everywhere.
+
+The honest cost, stated to Oscar in the delivery: while the panel stands it holds the key focus — if the app below had its keyboard open, opening the panel puts the keyboard away. That is what taking the key costs, and it is the only road Android offers a floating window.
+
+No bench exists for the shell's key handling — the Android CI compile is the gate and Oscar's phone the judge, as with every shell deed.
+
+## Presentation impact
+None: a shell key-handling deed, no stage surface. No relay.
 # Logos 1.4.278 — The bottom anchor is corrected at the layout itself (Oscar, 2026-12-06)
 
 Oscar's report on 1.4.277, in his words: something horrible — the opening transition is worse, the fault has spread, the previous behavior is not even preserved; sometimes it behaves normally, but most times it does not, when he taps the floating widget. He is right, and the intermittency is the fingerprint of the 277 cure's own flaw: it waited for the posted pass to learn the panel's real height, and a posted runnable lands BEFORE or AFTER the first layout by timing alone. Most times it ran before the layout — the height still did not exist, the pivot became 0, and the panel grew from its wrong edge; sometimes it ran after, and the birth was right. A cure whose truth depends on timing is not a cure.

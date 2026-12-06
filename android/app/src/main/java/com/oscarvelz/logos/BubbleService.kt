@@ -25,6 +25,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
@@ -4420,6 +4421,32 @@ class BubbleService : Service() {
         stage.setOnTouchListener { _, e -> if (e.action == MotionEvent.ACTION_OUTSIDE) { outsideClosedAt = System.currentTimeMillis(); if (queueListOpen) toggleQueueList() else collapsePanel(); true } else false }
         runCatching { w.addView(stage, p) }
         panel = stage
+        // The back key, heard by the window itself (1.4.279, Oscar):
+        // the 1.4.274 ladder lives in the activity, so it only ever
+        // heard the key inside the Logos app — over another app the
+        // press went to that app and the panel stood. The panel's
+        // window was never deaf by flag (it carries no
+        // NOT_FOCUSABLE); it simply never took the key focus nor
+        // listened. Now it does both while it stands: a card first,
+        // then the queue list, then the panel — the same ladder,
+        // in the window itself, over any app. When the panel closes
+        // its window dies and the focus returns to the app below on
+        // its own; the bubble alone never takes it (its window
+        // keeps NOT_FOCUSABLE), so with no panel standing the key
+        // remains the other app's, as settled.
+        stage.isFocusableInTouchMode = true
+        stage.setOnKeyListener { _, keyCode, event ->
+            if (keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
+                when {
+                    saveHint != null -> dismissSaveHint()
+                    queueListOpen -> toggleQueueList()
+                    else -> collapsePanel()
+                }
+                true
+            } else false
+        }
+        stage.requestFocus()
+        stage.post { if (panel === stage) stage.requestFocus() }
         // The bubble outranks its window (1.4.227, Oscar): the
         // panel's window is born after the bubble's, so the card
         // painted OVER the jewel's lower cap — in photo after photo
