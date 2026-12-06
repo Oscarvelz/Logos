@@ -1,3 +1,15 @@
+# Logos 1.4.281 — A stalled visit leaves at the fair window (Oscar, 2026-12-06)
+
+Oscar's report, with his photo (the full black, the docked bubble's ring at the left edge): he still catches black windows now and then, less often than before — when the voice does not load.
+
+The road, read in the shell: the 262 watchdog only lifts the ghost dress when a resume finds it on. A visit that simply stands in front — the bubble woke the page to render a copy and the voice model is not coming, so the page stays busy — cannot be retired by the visit's pulse (it retires on playing, or on not-busy after three seconds), and its only leash was the ten-second failsafe. For up to ten seconds the dress stands in his face: web alpha 0 over the opaque near-black window, the black window of this house's whole history. When the voice loads, the errand finishes and the visit retires in time; when it does not, he catches the black.
+
+The deed: enterGhost now arms the watchdog's own fair window against the visit itself. A visit still dressed four seconds after its birth is stalled by the house's own measure, and it leaves — leaveGhost sends the task to the back, the stopping activity hands the page to Backstage, which keeps loading the voice there, and the standing fallback chain still speaks the copy with the device voice. A healthy visit is untouched: its pulse retires it well inside the window. The ten-second failsafe stands behind as the outer bound, and the leave leaves its witness on the Settings line («una visita atascada fue enviada atrás»), so if a black window is ever caught again, the line names the road it came by.
+
+No bench exists for the shell — the Android CI compile is the gate and Oscar's phone the judge, as with every shell deed.
+
+## Presentation impact
+None: shell visit conduct only. No relay.
 # Logos 1.4.280 — The bottom anchor tracks the settled height (Oscar, 2026-12-06)
 
 Oscar's verdict on 1.4.278, with his photo (the bubble docked at the bottom-left): the transition problem remains at the bottom — at ANY bottom position — while the seats above are fine.

@@ -411,6 +411,29 @@ class MainActivity : Activity() {
         overridePendingTransition(0, 0)
         ghostHandler.removeCallbacks(ghostLeave)
         ghostHandler.postDelayed(ghostLeave, 10_000)
+        // The fair window, applied to the visit itself (1.4.281).
+        // The 262 watchdog lifts the dress when a RESUME finds it
+        // still on, but a visit that simply stands in front had
+        // only the ten-second failsafe: while its errand stalls —
+        // Oscar's catches are when the voice does not load, the
+        // page busy rendering behind a model that is not coming —
+        // the pulse cannot retire it (it retires on playing, or on
+        // not-busy after three seconds), so the black stood for up
+        // to ten seconds in his face. A healthy visit is retired
+        // by its pulse well inside four seconds; one still dressed
+        // at four is stalled, and its work does not need the front:
+        // leaving sends the task to the back, the page is adopted
+        // backstage and keeps loading there, and the fallback
+        // chain still speaks the copy with the device voice. The
+        // witness lands on the Settings line, as the watchdog's
+        // does, so a later catch names its road.
+        val beganAtBirth = ghostBegan
+        ghostHandler.postDelayed({
+            if (ghost && ghostBegan == beganAtBirth && !isFinishing) {
+                runCatching { BubbleService.noteTry(this, BubbleService.s("a stalled visit was sent to the back", "una visita atascada fue enviada atrás")) }
+                leaveGhost()
+            }
+        }, 4000)
         ghostCheck(ghostSeq)
     }
 
