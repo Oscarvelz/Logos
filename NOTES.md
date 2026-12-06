@@ -1,3 +1,13 @@
+# Logos 1.4.278 — The bottom anchor is corrected at the layout itself (Oscar, 2026-12-06)
+
+Oscar's report on 1.4.277, in his words: something horrible — the opening transition is worse, the fault has spread, the previous behavior is not even preserved; sometimes it behaves normally, but most times it does not, when he taps the floating widget. He is right, and the intermittency is the fingerprint of the 277 cure's own flaw: it waited for the posted pass to learn the panel's real height, and a posted runnable lands BEFORE or AFTER the first layout by timing alone. Most times it ran before the layout — the height still did not exist, the pivot became 0, and the panel grew from its wrong edge; sometimes it ran after, and the birth was right. A cure whose truth depends on timing is not a cure.
+
+The deed: the birth returns EXACTLY to its pre-277 form (synchronous growth, the dp(320) placeholder pivot, the standing posted re-seat — the behavior he asked to see preserved), and the bottom seat gains one guaranteed correction: a one-shot layout listener on the stage. The layout pass is the one moment that cannot arrive early or late — it fires inside the pass, before any frame is drawn (no frame CAN be drawn before the first layout), with the real height in hand. There the seat is re-judged by that height and the pivot is set to the panel's real bottom edge, so seat and anchor agree from the first visible frame, every time. The listener removes itself at its first true layout and stands down if the panel has already closed. Top seats are untouched, byte for byte.
+
+No bench exists for the shell's animation — the Android CI compile is the gate and Oscar's phone the judge, as with every shell deed.
+
+## Presentation impact
+None: a shell animation anchor, no stage surface. No relay.
 # Logos 1.4.277 — The mirror's birth grows from its own edge (Oscar, 2026-12-06)
 
 Oscar's verdict on 1.4.275: «Correcto, hiciste lo que te pedí.» One fault left, in the transition alone: tapping the bubble at the BOTTOM home (the mirror), the window's appearance is abrupt — not as it should be. The top seat's transition was not faulted.

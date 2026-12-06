@@ -4446,30 +4446,37 @@ class BubbleService : Service() {
         // A short, smooth birth: the panel grows out of the λ's own position.
         val bp2 = bubbleParams
         stage.pivotX = panelPivotX ?: if (seatRight) panelWidth().toFloat() else 0f
+        // It grows out of the very corner that grazes the λ.
+        stage.pivotY = if (seatBottom) dp(320).toFloat() else 0f
         stage.scaleX = 0.86f; stage.scaleY = 0.86f; stage.alpha = 0f
-        if (seatBottom) {
-            // The bottom seat's birth waits for the layout (1.4.277,
-            // Oscar: the mirror's transition was abrupt). Its anchor
-            // is the panel's own bottom edge, and before the layout
-            // that height does not exist — dp(320) stood in for it,
-            // so the panel grew from a point that was not its edge
-            // while its seat was corrected mid-birth by the post
-            // pass below. Now the pass re-seats it by its real
-            // height first and only then does it grow, from its
-            // real edge — as the top seat always has, whose anchor
-            // (the top edge) is 0 by birth and never a guess.
-        } else {
-            // It grows out of the very corner that grazes the λ.
-            stage.pivotY = 0f
-            stage.animate().scaleX(1f).scaleY(1f).alpha(panelAlpha()).setDuration(190).setInterpolator(DecelerateInterpolator()).start()
-        }
+        stage.animate().scaleX(1f).scaleY(1f).alpha(panelAlpha()).setDuration(190).setInterpolator(DecelerateInterpolator()).start()
         // Once laid out, its real height gets the final word on the spot.
-        stage.post {
-            positionPanel()
-            if (seatBottom && panel === stage) {
-                stage.pivotY = stage.height.toFloat()
-                stage.animate().scaleX(1f).scaleY(1f).alpha(panelAlpha()).setDuration(190).setInterpolator(DecelerateInterpolator()).start()
-            }
+        stage.post { positionPanel() }
+        if (seatBottom) {
+            // The bottom anchor, corrected AT the layout (1.4.278).
+            // dp(320) above is only the height's guess until the
+            // stage is measured, and the growth reads its pivot at
+            // draw time — no frame can be drawn before the first
+            // layout, so a correction made inside the layout pass
+            // is in place before the first frame is seen. The
+            // 1.4.277 cure waited on the posted pass instead, and a
+            // post lands before or after the layout by timing
+            // alone: most times the height still did not exist
+            // (pivot 0, a growth from the wrong edge), sometimes
+            // it did — the intermittency Oscar caught. The layout
+            // listener is the one guaranteed moment: it fires
+            // inside the layout pass, before any draw, with the
+            // real height in hand; the seat is re-judged there
+            // too, so seat and anchor agree from the first frame.
+            stage.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+                override fun onLayoutChange(v: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, orr: Int, ob: Int) {
+                    if (b - t <= 0) return
+                    v.removeOnLayoutChangeListener(this)
+                    if (panel !== v) return
+                    positionPanel()
+                    v.pivotY = v.height.toFloat()
+                }
+            })
         }
         refreshPanel()
         // The tap that opened the panel is the moment Android allows: with the
