@@ -835,9 +835,28 @@ class BubbleService : Service() {
         @Volatile var queueSaveAt = 0L
         @Volatile var queueSaveCtx: String = ""
         @Volatile var lastTakenQueueSaveCtx: String = ""
+        @Volatile var queueMoveIdx = -1
+        @Volatile var queueMoveDir = 0
+        @Volatile var queueMoveAt = 0L
+        @Volatile var queueMoveCtx: String = ""
+        @Volatile var lastTakenQueueMoveCtx: String = ""
         fun storeQueuePlay(idx: Int) { queuePlayIdx = idx; queuePlayAt = System.currentTimeMillis(); queuePlayCtx = currentContext() }
         fun storeQueueDrop(idx: Int) { queueDropIdx = idx; queueDropAt = System.currentTimeMillis(); queueDropCtx = currentContext() }
         fun storeQueueSave(idx: Int) { queueSaveIdx = idx; queueSaveAt = System.currentTimeMillis(); queueSaveCtx = currentContext() }
+        fun storeQueueMove(idx: Int, dir: Int) { queueMoveIdx = idx; queueMoveDir = dir; queueMoveAt = System.currentTimeMillis(); queueMoveCtx = currentContext() }
+        /** The living service, for the one deed that arrives from
+         *  outside it: the activity's back key (1.4.274). */
+        @Volatile var live: BubbleService? = null
+        /** The back key's ladder inside the bubble's house: the
+         *  queue list folds first, then the panel itself; with
+         *  neither standing, the key is not ours. Called by
+         *  MainActivity.onBackPressed on the main thread. */
+        fun backStep(): Boolean {
+            val b = live ?: return false
+            if (b.queueListOpen) { b.toggleQueueList(); return true }
+            if (b.panel != null) { b.collapsePanel(); return true }
+            return false
+        }
         /** Set by the service: wave the bubble (leaving-Logos trigger). */
         var inviteHook: (() -> Unit)? = null
         private var lastKey: String? = null
@@ -2240,6 +2259,7 @@ class BubbleService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        live = this
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel("bubble", "Floating bubble", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
         onNow = {
@@ -4499,9 +4519,21 @@ class BubbleService : Service() {
         // is read off that place — the same place gives the same
         // arrangement every time.
         val homeCorner = homeSeat()
-        seatRight = homeCorner % 2 == 1
+        // THE CENTRED SEAT (1.4.274, Oscar's photo): a bubble resting
+        // on the TOP or BOTTOM edge — a free edge point, the only
+        // homes those edges have — is not a corner, and the panel no
+        // longer seats it as one. The panel centres itself on the
+        // bubble: its top edge (top home) or its bottom edge
+        // (bottom home, the mirror) rests on the bubble's centre
+        // line, so the bubble's head sits centred on the panel's
+        // edge, straddling it, and the panel opens straight down
+        // or straight up. The screen's margins still bound the
+        // centring, as they bound every seat.
+        val centredHome = edgeFree() && (edgeSide() == 2 || edgeSide() == 3)
+        seatRight = if (centredHome) cx >= sw2 / 2 else homeCorner % 2 == 1
         val bottomCorner = homeCorner in 2..3
-        p.x = (if (seatRight) cx - d - pw else cx + d).coerceIn(margin, (sw2 - pw - margin).coerceAtLeast(margin))
+        p.x = if (centredHome) (cx - pw / 2).coerceIn(margin, (sw2 - pw - margin).coerceAtLeast(margin))
+            else (if (seatRight) cx - d - pw else cx + d).coerceIn(margin, (sw2 - pw - margin).coerceAtLeast(margin))
         // (The mid-room branch that stood here — the panel unfolding
         // straight below a mid-screen bubble — is retired, 1.4.231:
         // the bubble is never mid-screen now, it rests in a corner.)
@@ -4534,6 +4566,19 @@ class BubbleService : Service() {
             val phF = ph - (wvNat - target)
             return (cy - d - phF).coerceAtLeast(margin)
         }
+        // The centred mirror (1.4.274): for a bottom-edge home the
+        // panel's BOTTOM edge rests on the bubble's centre line, so
+        // its top is a full panel height above that line; the words
+        // yield toward the top exactly as seatAbove's do, and a
+        // panel too tall even then clamps to the top margin and
+        // stops short of the bubble, as seatAbove's fallback does.
+        fun seatAboveCentred(): Int {
+            var target = wvNat
+            if (wvOn && cy - ph < margin) target = (wvNat - (margin - (cy - ph))).coerceAtLeast(dp(36))
+            if (wvOn && target != wvH) { wv!!.layoutParams.height = target; wv.requestLayout(); wvH = target }
+            val phF = ph - (wvNat - target)
+            return (cy - phF).coerceAtLeast(margin)
+        }
         // A middle seat (1.4.233) has no up or down of its own: the
         // panel unfolds BELOW when its natural height fits below
         // the graze, else ABOVE when it fits there, else below with
@@ -4541,12 +4586,17 @@ class BubbleService : Service() {
         // the same screen every time, so a middle seat also gives
         // the same arrangement every time.
         seatBottom = when {
+            centredHome -> edgeSide() == 3
             bottomCorner -> true
             homeCorner >= 4 -> (cy + d) + ph > sh2 - margin && (cy - d - ph) >= margin
             else -> false
         }
-        p.y = if (seatBottom) seatAbove(cy - d - ph) else seatBelow(cy + d)
-        panelPivotX = null
+        p.y = if (seatBottom) {
+            if (centredHome) seatAboveCentred() else seatAbove(cy - d - ph)
+        } else {
+            seatBelow(if (centredHome) cy else cy + d)
+        }
+        panelPivotX = if (centredHome) (cx - p.x).toFloat() else null
         // The grip rides the corner opposite the seated one — the free one.
         val nfr = !seatRight; val nfb = !seatBottom
         gripV?.let { g ->
@@ -4666,6 +4716,30 @@ class BubbleService : Service() {
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 setOnClickListener { storeQueuePlay(i); pokeOrWake("queueplay"); toggleQueueList() }
             })
+            // The row's own up/down keys (1.4.274, Oscar): his hand
+            // reorders the waiting line from here too. Only the
+            // waiting stretch wears them — the one on stage keeps
+            // its place and nothing crosses it — and a key shows
+            // only where the step it names can actually be taken.
+            val movable = panelQueueCur < 0 || i > panelQueueCur
+            val canUp = movable && (if (panelQueueCur < 0) i > 0 else i > panelQueueCur + 1)
+            val canDown = movable && i < panelQueueTitles.size - 1
+            if (canUp) {
+                row.addView(TextView(this).apply {
+                    text = "↑"; setTextColor(c["muted"]!!); textSize = 13f; gravity = Gravity.CENTER
+                    layoutParams = LinearLayout.LayoutParams(dp(26), dp(26))
+                    contentDescription = s("Move up", "Subir")
+                    setOnClickListener { storeQueueMove(i, -1); pokeOrWake("queuemove") }
+                })
+            }
+            if (canDown) {
+                row.addView(TextView(this).apply {
+                    text = "↓"; setTextColor(c["muted"]!!); textSize = 13f; gravity = Gravity.CENTER
+                    layoutParams = LinearLayout.LayoutParams(dp(26), dp(26))
+                    contentDescription = s("Move down", "Bajar")
+                    setOnClickListener { storeQueueMove(i, 1); pokeOrWake("queuemove") }
+                })
+            }
             // The row's own little book (1.4.232, Oscar): the app
             // sheet has one per copy since 1.4.229, so the panel's
             // list wears it too — same deed, same face, and the
@@ -5622,6 +5696,7 @@ class BubbleService : Service() {
         // parentless page would keep speaking with no switch left.
         Backstage.evictAndDestroy()
         releaseWakeLock()
+        if (live === this) live = null
         retireHoldFile(this)
         hideTargets()
         // The hint card and its veil die with the house, instantly —

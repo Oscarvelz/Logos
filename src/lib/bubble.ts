@@ -7,7 +7,7 @@
 import { settings, saveLastText } from './settings.ts'
 import { drafts } from './drafts.ts'
 import { listen, loadText, play, pauseFromShell, endSession, stepRate, setRate, seek, seekFraction, seekToMs, refreshVoices, voiceFor, sentenceProgress, wordClock, levels, registerTrackSkip } from '../player/listen.ts'
-import { queue, queueItems, currentItem, currentIndex, enqueue, enqueueRef, enqueueFront, noteStagedKey, setCurrent, removeItem as queueRemove, clearQueue, type QueueItem } from './queue.ts'
+import { queue, queueItems, currentItem, currentIndex, enqueue, enqueueRef, enqueueFront, moveItem, noteStagedKey, setCurrent, removeItem as queueRemove, clearQueue, type QueueItem } from './queue.ts'
 import { alignWords, wordAtTime } from '../player/wordsync.ts'
 import { cancelDevice } from '../engine/device-voice.ts'
 import { readClipboard } from './clipboard.ts'
@@ -47,6 +47,9 @@ type DroidBubble = {
   bubbleQueueDropCtx?: () => string
   bubbleQueueSave?: () => string
   bubbleQueueSaveCtx?: () => string
+  bubbleQueueMove?: () => string
+  bubbleQueueMoveCtx?: () => string
+  bubbleQueueMoveDir?: () => string
   bubblePendingCmd?: () => string
   bubblePendingCtx?: () => string
   bubbleNative?: (text: string, title: string, idx: number) => void
@@ -299,10 +302,14 @@ let announceKey = ''
 
 function announceThenPlay(item: QueueItem) {
   announceId = item.id
-  announceKey = textKey(item.title)
+  // His words lead (1.4.274): the phrase he chose in Settings —
+  // or the house words when he has written none — then the title.
+  const lead = settings.get().queueAnnounceLead.trim() || t('Next in the queue:')
+  const spoken = `${lead} ${item.title}`
+  announceKey = textKey(spoken)
   setCurrent(item.id)
   if (listen.get().active) endSession()
-  loadText(item.title)
+  loadText(spoken)
   void play()
 }
 
@@ -345,7 +352,7 @@ export function queueArrival(raw: string): boolean {
   const s = listen.get()
   if (s.active && textKey(s.text) === key) return true
   if (currentItem()?.key === key) return true
-  const item = enqueue(text, sessionTitle(text), estimateSeconds(text, 1))
+  const item = enqueue(text, sessionTitle(text), estimateSeconds(text, 1), settings.get().queueNewestFirst)
   if (!item) { toast(t('Already in the queue'), undefined, 2500); return true }
   const cp = clipPlayer.get()
   const clipBusy = !!cp.key && !cp.key.startsWith('preview:') && cp.playing
@@ -833,6 +840,14 @@ export function initBubble() {
     const idx = pullQueueIdx(d.bubbleQueueSave?.(), d.bubbleQueueSaveCtx?.())
     const item = idx >= 0 ? queueItems()[idx] : undefined
     if (item) void saveQueueItemToLater(item)
+  })
+  // 1.4.274: the panel list's up/down keys — his hand reorders
+  // the waiting line from the floating window too.
+  addEventListener('logosandroid-queuemove', () => {
+    const idx = pullQueueIdx(d.bubbleQueueMove?.(), d.bubbleQueueMoveCtx?.())
+    const dir = parseInt(d.bubbleQueueMoveDir?.() ?? '', 10)
+    const item = idx >= 0 ? queueItems()[idx] : undefined
+    if (item && (dir === 1 || dir === -1)) moveItem(item.id, dir)
   })
   addEventListener('logosandroid-savequeue', () => { void sendQueueToLater() })
   // 1.4.201: the panel list's Empty-the-whole-list key (behind its

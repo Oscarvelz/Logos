@@ -74,15 +74,50 @@ export const currentIndex = () => { const s = queue.get(); return s.items.findIn
  * current item when the line is otherwise empty, else the last item.
  * Returns the item, or null when the copy was already the tail.
  */
-export function enqueue(text: string, title: string, secs: number): QueueItem | null {
+export function enqueue(text: string, title: string, secs: number, front = false): QueueItem | null {
   const key = textKey(text)
   const s = queue.get()
+  const item: QueueItem = { id: newId(), text, key, title, secs, at: Date.now(), kind: 'copy', ref: '' }
+  if (front) {
+    // Newest first (Oscar, 1.4.274): the fresh copy steps to the
+    // head of the WAITING line — just behind the one on stage,
+    // which it never displaces. A copy of the current, or of a
+    // text already waiting, adds nothing.
+    const curIdx = s.items.findIndex((i) => i.id === s.currentId)
+    if (curIdx >= 0 && s.items[curIdx].key === key) return null
+    if (s.items.some((i, ix) => ix > curIdx && i.key === key)) return null
+    const items = [...s.items]
+    items.splice(curIdx + 1, 0, item)
+    queue.set({ items })
+    return item
+  }
   const tail = s.items.length ? s.items[s.items.length - 1] : null
   if (tail && tail.key === key) return null
   if (!tail) { const cur = currentItem(); if (cur && cur.key === key) return null }
-  const item: QueueItem = { id: newId(), text, key, title, secs, at: Date.now(), kind: 'copy', ref: '' }
   queue.set({ items: [...s.items, item] })
   return item
+}
+
+/**
+ * Move a waiting item one step up or down the line (Oscar,
+ * 1.4.274) — his hand reorders what the copies lined up. Only
+ * the waiting stretch moves: the one on stage keeps its place,
+ * nothing crosses it, and the stretch already heard is history.
+ */
+export function moveItem(id: string, dir: 1 | -1): void {
+  const s = queue.get()
+  const idx = s.items.findIndex((i) => i.id === id)
+  if (idx < 0) return
+  const curIdx = s.items.findIndex((i) => i.id === s.currentId)
+  if (curIdx >= 0 && idx <= curIdx) return
+  const j = idx + dir
+  if (j < 0 || j >= s.items.length) return
+  if (curIdx >= 0 && j <= curIdx) return
+  const items = [...s.items]
+  const held = items[idx]
+  items[idx] = items[j]
+  items[j] = held
+  queue.set({ items })
 }
 
 /**

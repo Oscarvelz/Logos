@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPE } from 'react'
 import { readClipboard } from '../lib/clipboard.ts'
-import { AudioLines, BookDown, BookOpen, Bookmark, ClipboardPaste, Clock, Eraser, Gauge, Globe, Languages, Library as LibraryIcon, ListMusic, Loader2, Moon, PanelBottomClose, PanelBottomOpen, Pause, PenLine, Play, SkipBack, SkipForward, X } from 'lucide-react'
+import { AudioLines, BookDown, BookOpen, Bookmark, ChevronDown, ChevronUp, ClipboardPaste, Clock, Eraser, Gauge, Globe, Languages, Library as LibraryIcon, ListMusic, Loader2, Moon, PanelBottomClose, PanelBottomOpen, Pause, PenLine, Play, SkipBack, SkipForward, X } from 'lucide-react'
 import { queue } from '../lib/queue.ts'
 import { playQueueAt, sendQueueToLater, saveQueueItemToLater, stepQueue } from '../lib/bubble.ts'
-import { removeItem as dropQueueItem, clearQueue } from '../lib/queue.ts'
+import { removeItem as dropQueueItem, clearQueue, moveItem } from '../lib/queue.ts'
 import { useStore } from '../lib/store.ts'
 import { drafts } from '../lib/drafts.ts'
 import { saveLastText, settings, READER_SCALES, stepReaderScale } from '../lib/settings.ts'
@@ -45,6 +45,25 @@ export function ListenPage() {
   const [keepOpen, setKeepOpen] = useState(false)
   const [markAsk, setMarkAsk] = useState(false)
   const [queueOpen, setQueueOpen] = useState(false)
+  // The back key closes the queue sheet (Oscar, 1.4.274): while
+  // the sheet stands, it owns one history entry, so the phone's
+  // back key — which the shell routes through the page's history
+  // — pops the entry and the sheet folds, instead of walking
+  // away from the page under it. Closing the sheet by hand takes
+  // the entry back with it.
+  const queueBackArmed = useRef(false)
+  useEffect(() => {
+    if (!queueOpen) return
+    history.pushState({ logosQueueSheet: 1 }, '')
+    queueBackArmed.current = true
+    const onPop = () => { queueBackArmed.current = false; setQueueOpen(false) }
+    addEventListener('popstate', onPop)
+    return () => removeEventListener('popstate', onPop)
+  }, [queueOpen])
+  const closeQueueSheet = () => {
+    if (queueBackArmed.current) { queueBackArmed.current = false; history.back() }
+    setQueueOpen(false)
+  }
   const q = useStore(queue)
   // The queue's deeds ask first in this house too (1.4.232, Oscar):
   // the floating panel's list has asked since 1.4.201/206, and the
@@ -424,7 +443,7 @@ export function ListenPage() {
         <p className="muted small" style={{ margin: '8px 4px 0' }}>{t('The last ten seconds fade down gently, then it pauses.')}</p>
       </Sheet>
 
-      <Sheet open={queueOpen} onClose={() => setQueueOpen(false)} title={t('Copy queue')} present="listen-queue-sheet">
+      <Sheet open={queueOpen} onClose={closeQueueSheet} title={t('Copy queue')} present="listen-queue-sheet">
         <div className="row between" style={{ marginBottom: 6 }}>
           <div className="t">{t('Queue what I copy')}</div>
           <Switch label={t('Queue what I copy')} on={st.copyQueue} onChange={(v) => { void askQueueMode(v) }} />
@@ -435,20 +454,26 @@ export function ListenPage() {
           : <div>
               {q.items.map((it, i) => {
                 const isCur = it.id === q.currentId
+                const curIdx = q.items.findIndex((x) => x.id === q.currentId)
+                const waiting = curIdx < 0 || i > curIdx
+                const canUp = waiting && (curIdx < 0 ? i > 0 : i > curIdx + 1)
+                const canDown = waiting && i < q.items.length - 1
                 return (
                   <div key={it.id} className={`qrow ${isCur ? 'cur' : ''}`} data-present="listen-queue-row">
-                    <button className="qrow-main" onClick={() => { playQueueAt(i); setQueueOpen(false) }} aria-label={t('Play this one')}>
+                    <button className="qrow-main" onClick={() => { playQueueAt(i); closeQueueSheet() }} aria-label={t('Play this one')}>
                       {isCur ? <AudioLines size={16} /> : <Play size={16} />}
                       <span className="qrow-title">{it.title || t('Copied text')}</span>
                       <span className="muted small">{formatDuration(it.secs)}</span>
                     </button>
+                    {canUp && <button className="icon-btn" onClick={() => moveItem(it.id, -1)} aria-label={t('Move up')} title={t('Move up')}><ChevronUp size={17} /></button>}
+                    {canDown && <button className="icon-btn" onClick={() => moveItem(it.id, 1)} aria-label={t('Move down')} title={t('Move down')}><ChevronDown size={17} /></button>}
                     {it.kind === 'copy' && <button className="icon-btn" onClick={() => { void (async () => { if (await confirmAsk(t('Save to Listen later'), t('"{x}" will be saved in the Library to hear later.', { x: it.title || t('Copied text') }), t('Save'))) void saveQueueItemToLater(it) })() }} aria-label={t('Save to Listen later')} title={t('Save to Listen later')}><BookDown size={17} /></button>}
                     <button className="icon-btn" onClick={() => { void (async () => { if (await confirmAsk(t('Remove from the queue'), t('"{x}" will leave the line.', { x: it.title || t('Copied text') }), t('Remove'))) dropQueueItem(it.id) })() }} aria-label={t('Remove from the queue')} title={t('Remove')}><X size={17} /></button>
                   </div>
                 )
               })}
               <div className="row" style={{ gap: 8, marginTop: 12 }}>
-                <button className="btn primary" style={{ flex: 1 }} onClick={() => { void sendQueueToLater(); setQueueOpen(false) }}>{t('Send all to Listen later')}</button>
+                <button className="btn primary" style={{ flex: 1 }} onClick={() => { void sendQueueToLater(); closeQueueSheet() }}>{t('Send all to Listen later')}</button>
                 <button className="btn ghost" onClick={() => { void (async () => { if (await confirmAsk(t('Empty the queue'), t('Every text in the line will be removed. What is playing keeps playing.'), t('Empty it'))) clearQueue() })() }}>{t('Clear')}</button>
               </div>
             </div>}

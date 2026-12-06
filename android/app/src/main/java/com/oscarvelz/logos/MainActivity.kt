@@ -899,6 +899,46 @@ class MainActivity : Activity() {
             return ctx
         }
 
+        /** A copy-queue row the panel chose to move (1.4.274):
+         *  the play pull's twin, with its own seats and stamp —
+         *  the direction rides its own little door below. */
+        @JavascriptInterface fun bubbleQueueMove(): String {
+            val i = BubbleService.queueMoveIdx
+            BubbleService.queueMoveIdx = -1
+            if (i < 0) return ""
+            if (System.currentTimeMillis() - BubbleService.queueMoveAt > 20_000) {
+                BubbleService.noteTry(this@MainActivity, BubbleService.s("a stored queue choice went stale", "una elección de la cola guardada caducó"))
+                return ""
+            }
+            val ctx = BubbleService.queueMoveCtx
+            if (ctx.isNotEmpty()) {
+                val cur = BubbleService.currentContext()
+                if (cur.isNotEmpty() && cur != ctx) {
+                    BubbleService.noteTry(this@MainActivity, BubbleService.s("a stored queue choice's session had moved on", "la sesión de una elección de la cola había cambiado"))
+                    return ""
+                }
+            }
+            BubbleService.lastTakenQueueMoveCtx = ctx
+            BubbleService.queueMoveCtx = ""
+            return i.toString()
+        }
+
+        /** The context stamp of the queue-move most recently
+         *  collected (1.4.274). */
+        @JavascriptInterface fun bubbleQueueMoveCtx(): String {
+            val ctx = BubbleService.lastTakenQueueMoveCtx
+            BubbleService.lastTakenQueueMoveCtx = ""
+            return ctx
+        }
+
+        /** The direction of the queue-move most recently stored
+         *  (1.4.274): -1 up the line, 1 down. Pulled once. */
+        @JavascriptInterface fun bubbleQueueMoveDir(): String {
+            val dir = BubbleService.queueMoveDir
+            BubbleService.queueMoveDir = 0
+            return if (dir == 0) "" else dir.toString()
+        }
+
         @JavascriptInterface fun bubble(on: Boolean) {
             BubbleService.prefs(this@MainActivity).edit().putBoolean("on", on).apply()
             runOnUiThread {
@@ -1092,6 +1132,11 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
+        // The bubble's own house folds first (1.4.274, Oscar): with
+        // the panel standing over Logos, Back closes its queue list,
+        // then the panel — the key was landing on the page under
+        // them and the list never reacted.
+        if (BubbleService.backStep()) return
         // A bubble visit ends where it began (1.4.150, Oscar): Back on
         // the listening area sends Logos to the back — the app he was
         // listening from resurfaces — instead of rewinding Logos' own

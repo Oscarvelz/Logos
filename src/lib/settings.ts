@@ -36,6 +36,17 @@ export type Settings = {
    *  is never silent. OFF = the line plays with no mention, as
    *  before. */
   queueAnnounce: boolean
+  /** The announcement's own words (Oscar, 1.4.274): what the
+   *  reader says before the next reading's title when the
+   *  announcement is on. Empty = the house words for the app's
+   *  language («Next in the queue:» / «Siguiente en la lista:»). */
+  queueAnnounceLead: string
+  /** Newest copy first (Oscar, 1.4.274): ON = a fresh copy steps
+   *  to the head of the waiting line, so the last text copied is
+   *  presented first. OFF = the copy order rules, as since
+   *  1.4.239: the first copied is presented first. The one on
+   *  stage is never displaced either way. */
+  queueNewestFirst: boolean
   /** The bubble's panel shows the words being read. */
   bubbleText: boolean
   /** The floating window's look (1.4.157): the bubble's resting opacity, percent. */
@@ -102,6 +113,8 @@ const DEFAULTS: Settings = {
   bubbleAuto: true,
   copyQueue: false,
   queueAnnounce: false,
+  queueAnnounceLead: '',
+  queueNewestFirst: false,
   bubbleText: true,
   bubbleAlpha: 100,
   panelAlpha: 100,
@@ -188,7 +201,7 @@ function load(): Settings {
     if (!['en', 'es', 'auto'].includes(out.langMode)) out.langMode = DEFAULTS.langMode
     if (!['mp3', 'wav'].includes(out.format)) out.format = DEFAULTS.format
     if (!['s', 'm', 'l'].includes(out.bubbleSize)) out.bubbleSize = DEFAULTS.bubbleSize
-    for (const k of ['autoDownload', 'deviceFallback', 'bubbleOn', 'bubbleAuto', 'copyQueue', 'queueAnnounce', 'bubbleText', 'highlight', 'dockFade', 'bubbleSeparateTaps', 'bubbleHideWhilePlaying'] as const) {
+    for (const k of ['autoDownload', 'deviceFallback', 'bubbleOn', 'bubbleAuto', 'copyQueue', 'queueAnnounce', 'queueNewestFirst', 'bubbleText', 'highlight', 'dockFade', 'bubbleSeparateTaps', 'bubbleHideWhilePlaying'] as const) {
       if (typeof out[k] !== 'boolean') out[k] = DEFAULTS[k]
     }
     for (const k of ['listenSpeed', 'exportSpeed', 'sentencePauseMs', 'bubbleAlpha', 'panelAlpha', 'dockAlpha', 'dockShow', 'wordLeadMs', 'readerScale', 'jumpBackSec', 'jumpFwdSec'] as const) {
@@ -198,6 +211,7 @@ function load(): Settings {
     if (Array.isArray(out.favorites)) out.favorites = out.favorites.filter((f) => typeof f === 'string')
     else out.favorites = [...DEFAULTS.favorites]
     if (out.voiceOverride !== null && typeof out.voiceOverride !== 'string') out.voiceOverride = null
+    if (typeof out.queueAnnounceLead !== 'string') out.queueAnnounceLead = ''
     if (typeof out.defaultVoice.en !== 'string') out.defaultVoice.en = DEFAULTS.defaultVoice.en
     if (typeof out.defaultVoice.es !== 'string') out.defaultVoice.es = DEFAULTS.defaultVoice.es
     return out

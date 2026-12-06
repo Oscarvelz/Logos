@@ -15,7 +15,7 @@ import { PresentationSearch } from '../lib/presentation-search.tsx'
 import { launchPresentation } from '../lib/presentation-host.tsx'
 import { pronEntries, savePronEntries, type PronEntry } from '../lib/pronounce.ts'
 
-const VERSION = '1.4.273'
+const VERSION = '1.4.274'
 
 /** Running inside the Logos Android app (its WebView has no browser voices, and its storage is the app's own). */
 const IN_APP = /LogosAndroid/.test(navigator.userAgent)
@@ -515,6 +515,22 @@ export function SettingsPage() {
             <div className="d">{t('On: when a queued reading ends, the reader says the title of the next one before it starts. Off: the next one starts with no mention.')}</div>
           </div>
           <Switch label={t('Announce the next reading')} on={st.queueAnnounce} onChange={(v) => settings.set({ queueAnnounce: v })} />
+        </div>
+        {st.queueAnnounce && (
+          <div className="list-row">
+            <div className="grow">
+              <div className="t">{t('Announcement words')}</div>
+              <div className="d">{t('Words said before the next title. Empty keeps the standard ones.')}</div>
+              <input className="text-input" style={{ height: 40, width: '100%', marginTop: 8 }} placeholder={t('Next in the queue:')} value={st.queueAnnounceLead} onChange={(e) => settings.set({ queueAnnounceLead: e.target.value })} aria-label={t('Announcement words')} />
+            </div>
+          </div>
+        )}
+        <div className="list-row">
+          <div className="grow">
+            <div className="t">{t('Newest copy first')}</div>
+            <div className="d">{t('On: the last text you copy is presented first. Off: the first text you copied is presented first.')}</div>
+          </div>
+          <Switch label={t('Newest copy first')} on={st.queueNewestFirst} onChange={(v) => settings.set({ queueNewestFirst: v })} />
         </div>
         <div className="list-row" data-present="set-bubble-text">
           <div className="grow">
