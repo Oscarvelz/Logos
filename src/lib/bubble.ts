@@ -242,6 +242,7 @@ export function playQueuedText(raw: string) {
 }
 
 function playQueueItem(item: QueueItem) {
+  announceId = null
   setCurrent(item.id)
   if (item.kind === 'book') { void playQueuedBook(item); return }
   if (item.kind === 'audio') { void playQueuedClip(item); return }
@@ -284,6 +285,27 @@ async function playQueuedClip(item: QueueItem) {
   if (full.done) void updateClip(item.ref, { done: false }, false)
 }
 
+/* The announcement (1.4.273, Oscar): with his setting on, an
+ * automatic step forward first lets the reader SAY the incoming
+ * reading's title, as its own short session — a long line used
+ * to change texts silently, and he could believe he was still
+ * hearing the same one. The claim moves to the incoming item at
+ * once, so the panel names what is coming while its title
+ * sounds; when the title's session finishes, the finish judge
+ * below hands the stage to the reading itself. Any direct play
+ * (a hand step, a tap, an arrival) spends the announcement. */
+let announceId: string | null = null
+let announceKey = ''
+
+function announceThenPlay(item: QueueItem) {
+  announceId = item.id
+  announceKey = textKey(item.title)
+  setCurrent(item.id)
+  if (listen.get().active) endSession()
+  loadText(item.title)
+  void play()
+}
+
 /** One step along the line. Past the end a hand press is claimed
  *  but does nothing — the press was for the line, not for a
  *  sentence — while the finish judge clears the stage's claim and
@@ -298,6 +320,7 @@ export function stepQueue(dir: 1 | -1, auto = false): boolean {
     if (auto) setCurrent(null)
     return true
   }
+  if (auto && dir === 1 && settings.get().queueAnnounce && items[nextIdx].title.trim()) { announceThenPlay(items[nextIdx]); return true }
   playQueueItem(items[nextIdx])
   return true
 }
@@ -485,6 +508,12 @@ listen.subscribe(() => {
   finPrev = fin
   if (!fin || was) return
   const key = textKey(s.text)
+  if (announceId) {
+    const item = currentItem()
+    const id = announceId
+    announceId = null
+    if (item && item.id === id && key === announceKey) { playQueueItem(item); return }
+  }
   if (laterChain && laterKey === key) { advanceLater(); return }
   if (!settings.get().copyQueue) return
   if (resumeCard) return

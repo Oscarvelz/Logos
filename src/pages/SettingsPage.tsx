@@ -15,7 +15,7 @@ import { PresentationSearch } from '../lib/presentation-search.tsx'
 import { launchPresentation } from '../lib/presentation-host.tsx'
 import { pronEntries, savePronEntries, type PronEntry } from '../lib/pronounce.ts'
 
-const VERSION = '1.4.272'
+const VERSION = '1.4.273'
 
 /** Running inside the Logos Android app (its WebView has no browser voices, and its storage is the app's own). */
 const IN_APP = /LogosAndroid/.test(navigator.userAgent)
@@ -508,6 +508,13 @@ export function SettingsPage() {
             <div className="d">{t('On: every copy lines up behind the one playing, and they play in order. Off: a copy takes the stage at once.')}</div>
           </div>
           <Switch label={t('Copy queue')} on={st.copyQueue} onChange={(v) => settings.set({ copyQueue: v })} />
+        </div>
+        <div className="list-row">
+          <div className="grow">
+            <div className="t">{t('Announce the next reading')}</div>
+            <div className="d">{t('On: when a queued reading ends, the reader says the title of the next one before it starts. Off: the next one starts with no mention.')}</div>
+          </div>
+          <Switch label={t('Announce the next reading')} on={st.queueAnnounce} onChange={(v) => settings.set({ queueAnnounce: v })} />
         </div>
         <div className="list-row" data-present="set-bubble-text">
           <div className="grow">

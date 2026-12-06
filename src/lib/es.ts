@@ -641,6 +641,8 @@ export const ES: Record<string, string> = {
   'Play in order': 'Escuchar en orden',
   'Remove from the queue': 'Quitar de la cola',
   'On: every copy lines up behind the one playing, and they play in order. Off: a copy takes the stage at once.': 'Activada: cada copia se pone en fila detrás de la que suena, y se escuchan en orden. Desactivada: una copia toma el escenario de inmediato.',
+  'Announce the next reading': 'Anunciar la siguiente lectura',
+  'On: when a queued reading ends, the reader says the title of the next one before it starts. Off: the next one starts with no mention.': 'Encendido: cuando una lectura de la cola termina, el lector dice el título de la siguiente antes de que empiece. Apagado: la siguiente empieza sin mención.',
   'Preparing… {d} of {t} to start': 'Preparando… {d} de {t} para empezar',
   'Sentence {a} of {b} · {r}': 'Oración {a} de {b} · {r}',
   'Marked in the book — find it in the book’s marks': 'Marcado en el libro: búscalo en sus marcas',

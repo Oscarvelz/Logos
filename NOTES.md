@@ -1,3 +1,14 @@
+# Logos 1.4.273 — The reader announces the next reading (Oscar, 2026-12-06)
+
+Oscar's report: with a long copy queue, the reading changes from one text to the next without him noticing — he believes he is still hearing the same audio. His cure, his words: the reader should also read the title of the text waiting in the queue once the one playing has finished, and Settings should let the user choose — announce the next reading's name, or the queue with no mention, as today.
+
+The deeds:
+- New setting `queueAnnounce` (default off), with its Switch row «Announce the next reading» right after «Copy queue» in Settings, EN + ES, in the short form of 1.4.271: "On: when a queued reading ends, the reader says the title of the next one before it starts. Off: the next one starts with no mention."
+- bubble.ts: an automatic step forward (the finish judge's step, for readings and recordings alike) now, with the setting on, first stages the incoming item's title as its own short session and plays it; the item's claim on the line moves at once, so the panel names what is coming while its title sounds. When the title's session finishes, the finish judge hands the stage to the reading itself. Any direct play — a hand step, a tap on the line, an arrival — spends a pending announcement, and a step by hand never announces (he pressed it; he knows).
+- The announcement speaks the item's own title, in the title's own language and voice, through the ordinary session road — the native hand-off included. It never touches the draft.
+
+## Presentation impact
+One new Settings switch row («Announce the next reading», key queueAnnounce) after the Copy queue row in the Floating player card — a presence fact for §5; the row carries no data-present, no anchors minted or retired. The announcement itself is playback conduct with no stage surface.
 # Logos 1.4.272 — The lowered player takes the whole stage (Oscar, 2026-12-02)
 
 Oscar's order, with four screenshots of the paused Listen page: when he lowers the player with the arrow key while nothing is playing, he wants it to also hide the Continue Listening card at the top and the «All audio ready · it will read without stopping» note at the bottom — «que la flechita simplemente hace lo que sucede cuando estoy reproduciendo un audio. Baja el reproductor… para incrementar el tamaño de la ventana de lectura.»
