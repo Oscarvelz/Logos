@@ -222,11 +222,20 @@ class PlaybackService : Service() {
 
     // Audio focus (1.4.194): Logos never asked for it, so the system's
     // media router had no reason to crown this session — headset keys
-    // went to whichever app last held focus, or nowhere. Focus now
-    // follows the sound, the same law as the wake lock and the
-    // session's own sleep: claimed while a reading sounds, let go
-    // when it stops or the card retires. It is held for ROUTING —
-    // ducking and loss manners stay with the voices themselves.
+    // went to whichever app last held focus, or nowhere. It is held
+    // for ROUTING — ducking and loss manners stay with the voices
+    // themselves.
+    //
+    // Amended (1.4.284, Oscar): the claim is made when a reading
+    // first sounds under a standing card and is then HELD until the
+    // card retires (the stop, empty and destroy roads drop it) —
+    // no longer dropped at every pause. The drop-at-pause form
+    // re-armed a trap: every resume re-claimed focus with a fresh
+    // GAIN request, and that request displaced the page's own
+    // element request in the same process, so the system paused
+    // the element a word or two after every resume and the reading
+    // stood down until he tapped play a second time. A claim that
+    // stays made cannot displace anything twice.
     private var focusHeld = false
     private var focusReq: AudioFocusRequest? = null
 
@@ -390,7 +399,7 @@ class PlaybackService : Service() {
         cardUp = true
         lastBook = book; lastArtist = artist; lastText = text; lastFinished = finished
         startForeground(1, build(playing, book, artist, text, finished), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
-        if (playing) { wake?.acquire(3 * 60 * 60 * 1000L); claimFocus() } else { wake?.let { if (it.isHeld) it.release() }; dropFocus() }
+        if (playing) { wake?.acquire(3 * 60 * 60 * 1000L); claimFocus() } else { wake?.let { if (it.isHeld) it.release() } }
         return START_NOT_STICKY
     }
 

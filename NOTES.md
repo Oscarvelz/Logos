@@ -1,3 +1,15 @@
+# Logos 1.4.284 — The focus claim stops cutting his resumes (Oscar, 2026-12-18)
+
+Oscar's report: he taps play on a text that has already begun, the player starts, he hears a word — sometimes two — and it stops by itself; he has to tap the floating play a second time for the reading to go. He asked whether the defect was Logos's or Android's. It is Logos's, at the seam.
+
+The mechanism, read in the code. Since 1.4.194 the PlaybackService holds an audio-focus request «for routing»: claimed on every publish that says playing, dropped on every publish that says paused (the old line in onStartCommand). The page's own voice sounds through the WebView's audio element, which holds its OWN focus request in the same process, under a different client name. So every resume ran the same trap: he taps play, the element starts and a word or two gets out; the page publishes «playing», the service makes a FRESH focus claim, and that claim displaces the element's request at the top of the system's stack — a permanent-form loss — so the browser pauses the element and does not resume it, and the page honestly stands the session down. The second tap always worked because by then the service already held its claim (claimFocus returns at once when focusHeld) and nothing was displaced again. The intermittency was bridge timing: when the paused publish's drop raced behind his resume publish, no re-claim happened and no cut either.
+
+The deed, in two halves. In the shell: the claim is now made when a reading first sounds under a standing card and HELD until the card retires — the paused publish releases the wake lock as before but no longer drops the focus; the retiring roads (the stop action, the nothing-loaded publish, forceStop, onDestroy) still drop it. A claim that stays made cannot displace anything twice, so a resume under a standing card never re-fights the element. In the page: a start can still be cut at a session's very first sound (the service is born and claims while the first element start is in flight) or by a genuine outside interruption, so the 'pause' listener now arms ONE automatic retry when a system pause lands within 2.5 s of a start the store ordered: 450 ms later, if the session still stands paused and nobody has spoken a pause of their own since, it resumes once. A pause spoken by Oscar or by the house (pauseImpl, either door) cancels a pending retry, a retry's own start cannot arm another, and a cut that arrives later than the window stands as the verdict it is — headphone-unplug and lock-screen pauses keep their meaning.
+
+No bench can exercise either half: the bench browser carries no LogosAndroid bridge and no Android focus stack exists there. The shell's gate is the Android CI compile; Oscar's phone is the judge.
+
+## Presentation impact
+None: service and player conduct only, no surface or text. No relay.
 # Logos 1.4.283 — An uninvited start is vetoed (Oscar, 2026-12-18)
 
 Oscar's report: a notification arrives while he has a reading paused, and the player takes the notification's sound as an order to play — the paused text starts by itself.

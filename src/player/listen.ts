@@ -246,6 +246,35 @@ let token = 0
 // 'pause' events are dispatched asynchronously, so count the pauses we cause
 // ourselves and ignore exactly that many; anything else is a system pause.
 let internalPauses = 0
+// The interrupted start (1.4.284): every element start the store
+// orders is stamped, and a system pause that lands within a
+// breath of one is an interruption, not a verdict — it earns
+// exactly one automatic retry (see armStartRetry and the 'pause'
+// listener in el()). The window is the hand-off window: the
+// shell's focus claim displacing this element at a resume's
+// publish, or a notification's churn doing the same, both land
+// inside it; a pause that arrives later stands as spoken.
+let startStamp = 0
+let startSeq = 0
+let armedSeq = -1
+let retriedSeq = -1
+function stampStart() { startStamp = Date.now(); startSeq++ }
+function armStartRetry() {
+  if (armedSeq === startSeq || retriedSeq === startSeq) return
+  if (Date.now() - startStamp > 2500) return
+  armedSeq = startSeq
+  const seq = startSeq
+  setTimeout(() => {
+    if (armedSeq !== seq) return
+    armedSeq = -1
+    retriedSeq = seq
+    const s = listen.get()
+    if (!s.active || s.playing || s.finished || s.mode !== 'neural') return
+    if (!audio || audio.ended || !audio.src) return
+    if (keepAliveUrl && audio.src === keepAliveUrl) return
+    resume(true)
+  }, 450)
+}
 // Measured speed of the voice engine on this device (render time per second of audio).
 // Render speed (seconds of compute per second of audio), measured over the
 // last few sentences only. The first synthesis after a model loads can take
@@ -319,6 +348,7 @@ function el(): HTMLAudioElement {
     if (s.mode === 'neural' && s.playing && !audio.ended && audio.currentTime < (audio.duration || Infinity) - 0.05) {
       listen.set({ playing: false })
       updateMediaSession()
+      armStartRetry()
     }
   })
   audio.addEventListener('emptied', () => { internalPauses = 0 })
@@ -699,6 +729,7 @@ async function playIndex(i: number, startFrac = 0, startWord?: { w: number; word
   a.playbackRate = settings.get().listenSpeed
   listen.set({ buffering: false })
   try {
+    stampStart()
     await a.play()
   } catch (err) {
     if (my !== token) return
@@ -1077,6 +1108,10 @@ export function pause() { pauseImpl(false) }
 export function pauseFromShell() { pauseImpl(true) }
 
 function pauseImpl(fromShell: boolean) {
+  // Any pause spoken by a person or by the house cancels a
+  // pending interrupted-start retry (1.4.284): the retry exists
+  // only for pauses nobody ordered.
+  armedSeq = -1
   const s = listen.get()
   if (!s.playing) {
     // A pause spoken while a start is still preparing cancels the
@@ -1107,7 +1142,7 @@ function stopShellVoice() {
   try { d?.bubbleNativeStop?.() } catch { /* a stale shell ignores it */ }
 }
 
-export function resume() {
+export function resume(fromRetry = false) {
   const s = listen.get()
   if (s.playing) return
   if (s.mode === 'neural' && audio?.src && !s.finished && onTrack() && s.current >= track!.start && s.current < track!.end && !audio.ended) {
@@ -1117,6 +1152,9 @@ export function resume() {
     seekFracFor = -1
     listen.set({ playing: true, seekFrac: 0 })
     audio.playbackRate = settings.get().listenSpeed
+    // A retry start keeps the original stamp (1.4.284): its own
+    // cut must not arm a second retry.
+    if (!fromRetry) stampStart()
     audio.play().catch(() => listen.set({ playing: false }))
     return
   }
