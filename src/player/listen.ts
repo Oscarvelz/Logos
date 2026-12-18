@@ -324,7 +324,27 @@ function el(): HTMLAudioElement {
   audio.addEventListener('emptied', () => { internalPauses = 0 })
   audio.addEventListener('play', () => {
     const s = listen.get()
-    if (!s.playing && s.mode === 'neural') listen.set({ playing: true })
+    if (!s.playing && s.mode === 'neural') {
+      // Inside the app, an element start the store did not order
+      // is a stray, and it is vetoed (1.4.283, Oscar: a
+      // notification arrived over a paused reading, its sound
+      // shook a PLAY loose, and the reading started by itself).
+      // The shell's session is the media face in the app and it
+      // sleeps while paused (1.4.154), but the browser's own
+      // media roads can still start this element — a media
+      // session default action, an interruption resume — and
+      // this listener used to promote any such start into a
+      // resume. Every lawful start sets the store first
+      // (playIndex and resume both set playing before the
+      // element starts, and the keep-alive only runs under a
+      // standing playing claim), so a start that finds the
+      // store paused has no lawful author: pause it back,
+      // quietly, and let the store stand. In the browser the
+      // mirror below stands — the web session is the only face
+      // there (see installMediaSession).
+      if ((window as unknown as { LogosAndroid?: unknown }).LogosAndroid) { quietPause(); return }
+      listen.set({ playing: true })
+    }
     updateMediaSession()
   })
   audio.addEventListener('timeupdate', () => { syncCurrent(); updatePosition() })

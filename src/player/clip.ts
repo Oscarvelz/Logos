@@ -40,7 +40,16 @@ function el() {
   audio = new Audio()
   audio.addEventListener('timeupdate', () => clipPlayer.set({ time: audio!.currentTime, duration: isFinite(audio!.duration) ? audio!.duration : 0 }))
   audio.addEventListener('loadedmetadata', () => { audio!.playbackRate = clipRate; clipPlayer.set({ duration: isFinite(audio!.duration) ? audio!.duration : 0 }) })
-  audio.addEventListener('play', () => { audio!.playbackRate = clipRate; clipPlayer.set({ playing: true, ended: false }) })
+  audio.addEventListener('play', () => {
+    // The reading's veto is this player's too (1.4.283): inside
+    // the app, an element start the store did not order — a
+    // stray PLAY of the notification kind — is paused back
+    // instead of promoted into a resume. Lawful starts set the
+    // store first (playClip always did; resumeClip does since
+    // this wave — it used to lean on this very listener).
+    if (!clipPlayer.get().playing && (window as unknown as { LogosAndroid?: unknown }).LogosAndroid) { audio!.pause(); return }
+    audio!.playbackRate = clipRate; clipPlayer.set({ playing: true, ended: false })
+  })
   audio.addEventListener('pause', () => clipPlayer.set({ playing: false }))
   // The end, witnessed (1.4.263): `ended` stands from the natural
   // end until the clip plays, is replaced or is sought back into
@@ -69,7 +78,9 @@ export async function playClip(key: string, source: Blob | string, meta?: { titl
   clipRate = clipSpeed(meta?.sp)
   a.playbackRate = clipRate
   if (clipPlayer.get().key === key && a.src) {
-    if (a.paused) await a.play().catch(() => {})
+    // The toggle's resume sets the store first (1.4.283): the
+    // element's 'play' listener vetoes any start it did not order.
+    if (a.paused) { clipPlayer.set({ playing: true, ended: false }); await a.play().catch(() => clipPlayer.set({ playing: false })) }
     else a.pause()
     return
   }
@@ -77,7 +88,7 @@ export async function playClip(key: string, source: Blob | string, meta?: { titl
   url = typeof source === 'string' ? null : URL.createObjectURL(source)
   a.src = typeof source === 'string' ? source : url!
   const gen = ++clipGen
-  clipPlayer.set({ key, time: startAt, duration: 0, title: meta?.title ?? '', artist: meta?.artist ?? '', ended: false })
+  clipPlayer.set({ key, time: startAt, duration: 0, title: meta?.title ?? '', artist: meta?.artist ?? '', ended: false, playing: true })
   // The startAt seek is armed for THIS clip only (cure R4-T1-4):
   // the listener is {once:true} on the singleton element, and if a
   // second clip took the element before the first clip's metadata
@@ -102,8 +113,11 @@ export function seekClip(fraction: number) {
 
 export function pauseClip() { audio?.pause() }
 
-/** Resume the loaded clip where it stands (the bubble's play key, 1.4.156). */
-export function resumeClip() { if (audio && audio.src) void audio.play().catch(() => { /* stays paused */ }) }
+/** Resume the loaded clip where it stands (the bubble's play key, 1.4.156).
+ *  The store is set first since 1.4.283: it used to lean on the
+ *  element's 'play' listener to promote it, and that listener
+ *  now vetoes any start the store did not order. */
+export function resumeClip() { if (audio && audio.src) { clipPlayer.set({ playing: true, ended: false }); void audio.play().catch(() => clipPlayer.set({ playing: false })) } }
 
 /** Step the loaded clip along its own timeline (the bubble's prev/next on a
  *  recording, 1.4.156: it has no sentences to step, so the keys walk time).

@@ -1,3 +1,17 @@
+# Logos 1.4.283 — An uninvited start is vetoed (Oscar, 2026-12-18)
+
+Oscar's report: a notification arrives while he has a reading paused, and the player takes the notification's sound as an order to play — the paused text starts by itself.
+
+The road, read in the code. The shell's media session is not the door: it sleeps while paused (1.4.154), and its audio-focus listener is empty by design. The page's web media-session handlers are not the door either: inside the app they are never installed (the guard in installMediaSession, settled with 154/173). The open door is the audio element itself. Both players — the reading's element in listen.ts and the recordings' element in clip.ts — carried a 'play' listener that promoted ANY element start into a resume: if the element began, the store declared itself playing. The browser's own media roads can start an element without the store's hand (a media session's default action where no handler stands, an interruption resume at an audio hand-off — the same churn that shakes a stray PLAY loose when a notification sounds or a dictation stops, this house's documented family since 1.4.154). The element started, the listener believed it, and the reading resumed from its pause.
+
+The deed: inside the app, an element start the store did not order is vetoed. Both 'play' listeners now judge the start's author: every lawful start sets its store first — playIndex and resume always did; playClip's fresh start and same-key toggle and resumeClip now do too (two of them used to lean on the very listener being cured, and were re-seated store-first in this wave) — so a start that finds the store paused has no lawful author, and the listener pauses the element back instead of promoting it. The keep-alive is untouched: it only runs under a standing playing claim. In the browser the old mirror stands, as settled: the web session is the only media face there.
+
+One door is named, not closed, because Oscar's own word holds it open: the finished reading's park (1.4.263, reopened at his order so his headset button replays a finished text) keeps the shell session awake while the finished card stands, and a stray PLAY landing THERE still replays from the start — the price named in 263's delivery and accepted then. This wave cures the paused case he reported; the park's terms change only at his word.
+
+No bench can exercise the veto: the bench browser carries no LogosAndroid bridge, and the bridge's presence is the veto's gate — the same limit as every bridge-gated deed. The build's type check and the standing gates are the cover; Oscar's phone is the judge.
+
+## Presentation impact
+None: player conduct only, no surface or text. No relay.
 # Logos 1.4.282 — Hide while playing covers the pause too (Oscar, 2026-12-06)
 
 Oscar's question first: after some time without playing, the floating player does not hide itself — was some setting of his doing that? The answer, verified in the code: no setting gates the automatic hide; what held the bubble out was his own norm of 1.4.260 — a reading paused mid-way keeps its bubble and ring in sight, and the dock waits for the audio to finalize. His screenshot carried the ring: a reading stood unfinished.
