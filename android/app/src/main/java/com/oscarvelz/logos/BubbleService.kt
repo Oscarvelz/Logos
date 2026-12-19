@@ -3476,6 +3476,9 @@ class BubbleService : Service() {
     // No true black. El acabado premium con el spectrum del reproductor"): the
     // player's warm charcoal gradient with its soft gold glow on top — or, when
     // Logos itself is in its light theme, the warm paper of that room.
+    /** The standing panel's seat glide (1.4.287), when a re-seat
+     *  arrives mid-life and must move like a glide, not a pop. */
+    private var panelSeatAnim: ValueAnimator? = null
     private var panelLight = false
     /** The theme family the panel dresses in (1.4.165). */
     private var panelFam = "dark"
@@ -3770,6 +3773,21 @@ class BubbleService : Service() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, wordsHeight()).apply { topMargin = dp(10) }
         }
         wordsV = wv
+        // The words' room, reserved at birth when a reading stands
+        // or is on its way (1.4.287, Oscar): the view above is born
+        // GONE, so a panel seated before the first words arrived
+        // was seated SHORT — and when the words landed a beat
+        // later the panel grew and re-seated in one instant: down
+        // first, then up, a pop, in both seats (the mirror at the
+        // top). That pop lived AFTER the birth, which is why the
+        // birth-anchor cures (278/280/286) never reached it. When
+        // a reading stands (either voice), a catch is in flight,
+        // or the automatic lever is on — copies can arrive under
+        // a standing panel at any moment — the room is reserved
+        // from birth (INVISIBLE: the room without the ink), the
+        // panel is born at its true height, and the words' coming
+        // and going never moves it again.
+        if (wordsOn && (NativeSpeaker.active || runCatching { JSONObject(nowJson) }.getOrNull()?.optBoolean("active") == true || blinkInFlight || tapCatchAt > 0L || lever(this))) wv.visibility = View.INVISIBLE
         attachSentenceScrub(wv)
         card.addView(wv)
         val spec = SpectrumView(this, c["gold"]!!)
@@ -4588,8 +4606,9 @@ class BubbleService : Service() {
     // travels the diagonal from the bubble's centre until it just
     // touches the bubble's circle — the corner rests on the circle's
     // edge, in that direction, and no further.
-    private fun positionPanel() {
+    private fun positionPanel(glide: Boolean = false) {
         val p = panelParams ?: return
+        val oldY = p.y
         val bp = bubbleParams ?: return
         val sw2 = resources.displayMetrics.widthPixels
         val sh2 = resources.displayMetrics.heightPixels
@@ -4604,7 +4623,10 @@ class BubbleService : Service() {
         // size — the words take their height back whenever the room
         // allows, below.
         val wv = wordsV
-        val wvOn = wv != null && wv.visibility == View.VISIBLE
+        // INVISIBLE counts as on (1.4.287): the words' room can be
+        // reserved before any ink lands in it, and a reserved room
+        // is part of the panel's true height from birth.
+        val wvOn = wv != null && wordsOn && wv.visibility != View.GONE
         val wvNat = if (wvOn) wordsHeight() else 0
         var wvH = if (wvOn) wv!!.layoutParams.height else 0
         val ph = phNow - wvH + wvNat
@@ -4716,7 +4738,24 @@ class BubbleService : Service() {
             if (lp != null && lp.gravity != ng) { lp.gravity = ng; g.layoutParams = lp }
             if (nfr != gripFreeR || nfb != gripFreeB) { gripFreeR = nfr; gripFreeB = nfb; g.invalidate() }
         }
-        panel?.let { v -> runCatching { wm?.updateViewLayout(v, p) } }
+        panel?.let { v ->
+            if (glide && v.height > 0 && p.y != oldY) {
+                // The glided re-seat (1.4.287): a seat change that
+                // arrives while the panel stands — the words
+                // landing on a panel born idle — glides the window
+                // to its new seat over 160 ms instead of popping
+                // it there in one instant.
+                panelSeatAnim?.cancel()
+                panelSeatAnim = ValueAnimator.ofInt(oldY, p.y).apply {
+                    duration = 160
+                    interpolator = DecelerateInterpolator()
+                    addUpdateListener { a -> p.y = a.animatedValue as Int; runCatching { wm?.updateViewLayout(v, p) } }
+                    start()
+                }
+            } else {
+                runCatching { wm?.updateViewLayout(v, p) }
+            }
+        }
     }
 
     /** A footer disc kept under the finger names itself (Oscar): a
@@ -5312,6 +5351,7 @@ class BubbleService : Service() {
         val v = panel
         panel = null; panelParams = null; titleV = null; subV = null; rateV = null; wheelIdx = -1; wheelLive = false; wheelStepsApplied = 0; toggleB = null; seekBar = null; seekHeld = false; spectrum = null; wordsV = null; gripV = null; lastWordsKey = ""; lastWi = -2; wordsScrollAnim?.cancel(); wordsScrollAnim = null; scrubTarget = -1; scrubMode = 0
         queueBtnV = null; queueBadgeV = null; queueListV = null; queueRowsV = null; queueHeadV = null; queueClearV = null; queueListOpen = false; queueLeverV = null
+        panelSeatAnim?.cancel(); panelSeatAnim = null
         // The shown-* diff memory describes these views (M-7): the
         // next panel is born blank, so its first refresh must paint
         // everything — the memory dies with the views it described.
@@ -5408,7 +5448,19 @@ class BubbleService : Service() {
         val tc = j?.optString("tc")?.trim().orEmpty()
         if (!wordsOn || tc.isEmpty()) {
             gripV?.visibility = View.GONE
-            if (wv.visibility != View.GONE) { wv.visibility = View.GONE; wordsScrollAnim?.cancel(); panel?.post { positionPanel() } }
+            if (!wordsOn) {
+                // The setting itself says no words: the room is
+                // released, and the panel glides to its new seat.
+                if (wv.visibility != View.GONE) { wv.visibility = View.GONE; wordsScrollAnim?.cancel(); panel?.post { positionPanel(glide = true) } }
+            } else if (wv.visibility == View.VISIBLE) {
+                // The words went quiet under a standing panel
+                // (1.4.287): the room STAYS reserved — the view
+                // turns invisible, the panel keeps its height and
+                // its seat, and nothing moves. Releasing the room
+                // here was half of the pop Oscar kept catching:
+                // the panel shrank and re-seated in one instant.
+                wv.visibility = View.INVISIBLE; wordsScrollAnim?.cancel()
+            }
             lastWordsKey = ""; lastWi = -2
             return
         }
@@ -5448,14 +5500,18 @@ class BubbleService : Service() {
             }
         }
         if (isTablet() && tn.isNotEmpty()) { val s2 = sb.length; sb.append(" ").append(tn); sb.setSpan(ForegroundColorSpan(muted), s2, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
-        val wasGone = wv.visibility != View.VISIBLE
+        val wasGone = wv.visibility == View.GONE
         wv.text = sb
         wv.visibility = View.VISIBLE
         // A panel that GROWS re-seats under the same law (1.4.222):
         // the words arriving can push a seated panel past the
         // screen's foot — the GONE road already re-seated; the
-        // appearing road now does too.
-        if (wasGone) panel?.post { positionPanel() }
+        // appearing road now does too. Since 1.4.287 the re-seat
+        // GLIDES, and when the room was reserved at birth (the
+        // view merely INVISIBLE) the panel does not grow at all
+        // and nothing re-seats: the words land in room that was
+        // always theirs.
+        if (wasGone) panel?.post { positionPanel(glide = true) }
         gripV?.visibility = View.VISIBLE
         if (sentChanged) {
             wv.animate().cancel()

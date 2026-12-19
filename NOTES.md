@@ -1,3 +1,21 @@
+# Logos 1.4.287 — The words land in room that was always theirs (Oscar, 2026-12-19)
+
+Oscar's verdict on 286: same problem. The window comes out like a pop-up — not fluid, a pop: down first, then up.
+
+He was right, and the code names a different actor than the one 286 (and 278, and 280) governed. Every one of those cures ruled the panel's BIRTH. This pop lives after it. The words view is born GONE, so a panel opened before the first words arrive is seated SHORT, without the words' height. When the reading's words land a beat later — the page waking, the snapshot arriving — the words turn VISIBLE, the panel grows by the words' height at once, and positionPanel re-seats it in the same instant: at a bottom seat the window jumps up; at a top seat it jumps down (his "arriba tampoco se ve del todo bien" — the mirror). One instant, no glide: a pop. The birth could be perfect and this would still fire, which is why four birth cures never reached it. It showed most after 285 because the tap now starts the audio itself — the words are mid-arrival exactly when he opens the panel.
+
+The cure, by construction:
+
+- The words' room is RESERVED at birth whenever a reading stands or is on its way: a session active in either voice, a catch in flight, or the automatic lever on (copies can arrive under a standing panel at any moment). The words view is born INVISIBLE — the room without the ink — the panel is born at its true height and seated once, and the words' coming and going never moves it again. positionPanel's height judge counts an INVISIBLE words view as on.
+- Words going quiet under a standing panel no longer release the room: the view turns INVISIBLE, the height and seat stand, nothing moves. Only the words setting itself turning off releases the room.
+- The one re-seat that remains — words landing on a panel born idle (nothing stood when it opened) — now GLIDES: positionPanel(glide = true) walks the window to its new seat over 160 ms instead of popping it there. updateWords' re-seat posts take the glided form; every other caller keeps the instant form.
+
+286's measured birth stands as built; this wave closes the road that ran behind it.
+
+No bench can exercise this: the panel is shell work and the headless bench carries no shell. The gate is the Android CI compile; Oscar's phone is the judge.
+
+## Presentation impact
+None: shell conduct only, no surface, text or setting. No relay.
 # Logos 1.4.286 — The window grows only from its measured anchor (Oscar, 2026-12-19)
 
 Oscar's report: the window transition problem is back. At the bottom seat above all (the top is imperfect too, though better): the window grows explosively — first it goes down, then up, with a jerk. He places it from the last update, the one with the tap effect (285), and does not remember it since the cure he believed settled.
