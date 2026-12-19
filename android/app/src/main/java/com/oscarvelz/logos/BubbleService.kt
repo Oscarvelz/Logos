@@ -4505,42 +4505,57 @@ class BubbleService : Service() {
         // It grows out of the very corner that grazes the λ.
         stage.pivotY = if (seatBottom) dp(320).toFloat() else 0f
         stage.scaleX = 0.86f; stage.scaleY = 0.86f; stage.alpha = 0f
-        stage.animate().scaleX(1f).scaleY(1f).alpha(panelAlpha()).setDuration(190).setInterpolator(DecelerateInterpolator()).start()
-        // Once laid out, its real height gets the final word on the spot.
-        stage.post { positionPanel() }
-        if (seatBottom) {
-            // The bottom anchor, kept true at every layout
-            // (1.4.278; made standing 1.4.280). dp(320) above is
-            // only the height's guess until the stage is measured,
-            // and the growth reads its pivot at draw time — no
-            // frame can be drawn before the first layout, so a
-            // correction made inside the layout pass is in place
-            // before the first frame is seen. (The 1.4.277 cure
-            // waited on the posted pass instead, and a post lands
-            // before or after the layout by timing alone — the
-            // intermittency Oscar caught.) But the first layout is
-            // not the panel's settled height: for a bottom seat
-            // the seat judge shrinks the words window to fit, and
-            // that shrink lands one layout later — the 1.4.278
-            // listener set the anchor from the height BEFORE the
-            // shrink and went home, so for any text long enough to
-            // yield, the growth still anchored off the real edge.
-            // The listener now stands for the panel's whole life:
-            // the first layout re-judges the seat by the real
-            // height, and EVERY layout keeps the anchor on the
-            // panel's current bottom edge, so seat and anchor
-            // agree from the first frame and stay agreed. At rest
-            // (scale 1) an anchor update draws nothing.
-            stage.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
-                var seated = false
-                override fun onLayoutChange(v: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, orr: Int, ob: Int) {
-                    val h = b - t
-                    if (h <= 0 || panel !== v) return
-                    if (!seated) { seated = true; positionPanel() }
-                    if (v.pivotY != h.toFloat()) v.pivotY = h.toFloat()
+        // The birth waits for the measured anchor (1.4.286, Oscar).
+        // The line this family has crossed three times: 277 waited
+        // on a posted pass (timing, not law); 278 corrected the
+        // anchor inside the first layout, on the premise that no
+        // frame draws before it; 280 made that correction standing
+        // because the words yield settles one layout later. The
+        // premise was the remaining hole: the animator is started
+        // in this same breath, and when the main thread is busy —
+        // a tap that has just delivered a copy and started the
+        // audio, as 285's roads now do — the animator's first
+        // frames can draw BEFORE the first layout lands, growing
+        // the window from the dp(320) guess: at a bottom seat it
+        // lunges down first, the correction then snaps it up, and
+        // the snap is the jerk Oscar caught («primero se va hacia
+        // abajo y luego hacia arriba. Y un tirón»). The growth now
+        // does not start until the stage has been measured twice
+        // (the seat re-judged at the first pass, the yield's height
+        // in hand at the second) or a pass repeats the height —
+        // with a 150 ms fallback so the window can never wait
+        // invisible. The same listener keeps the bottom anchor
+        // true at every later layout (280's law, standing), and
+        // the centred seat's pivotX is taken from the seat judge's
+        // fresh word at the first pass, not the birth guess. The
+        // wait costs a frame or two before the growth, which no
+        // eye can catch; the lunge cost the whole transition.
+        val birth = object : View.OnLayoutChangeListener {
+            var seated = false
+            var born = false
+            var passes = 0
+            var lastH = -1
+            fun startBirth() {
+                if (born || panel !== stage) return
+                born = true
+                stage.animate().scaleX(1f).scaleY(1f).alpha(panelAlpha()).setDuration(190).setInterpolator(DecelerateInterpolator()).start()
+            }
+            override fun onLayoutChange(v: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, orr: Int, ob: Int) {
+                val h = b - t
+                if (h <= 0 || panel !== v) return
+                if (!seated) {
+                    seated = true
+                    positionPanel()
+                    stage.pivotX = panelPivotX ?: if (seatRight) panelWidth().toFloat() else 0f
                 }
-            })
+                if (seatBottom && v.pivotY != h.toFloat()) v.pivotY = h.toFloat()
+                passes++
+                if (!born && (passes >= 2 || h == lastH)) startBirth()
+                lastH = h
+            }
         }
+        stage.addOnLayoutChangeListener(birth)
+        handler.postDelayed({ birth.startBirth() }, 150)
         refreshPanel()
         // The tap that opened the panel is the moment Android allows: with the
         // lever on, what was just copied takes the stage.

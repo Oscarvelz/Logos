@@ -1,3 +1,15 @@
+# Logos 1.4.286 — The window grows only from its measured anchor (Oscar, 2026-12-19)
+
+Oscar's report: the window transition problem is back. At the bottom seat above all (the top is imperfect too, though better): the window grows explosively — first it goes down, then up, with a jerk. He places it from the last update, the one with the tap effect (285), and does not remember it since the cure he believed settled.
+
+The down-then-up is the anchor family's signature, and the code names the remaining hole. The birth starts the scale animator in the same breath that sets the pivot to its dp(320) guess; the correction lives in the layout pass (278, made standing in 280). The premise 278 rested on — no frame draws before the first layout — is not a law: when the main thread is busy, the animator's first frames can draw first. A tap under 285 does more work in that breath than before (a delivery, the rings, the audio starting), which is how the race he had not seen in a while showed again on his phone. At a bottom seat the guessed anchor sits above the real bottom edge, so the growth lunges down; the layout then snaps the anchor to the real edge and the window jumps up — the jerk.
+
+The cure removes the race instead of narrowing it: the growth no longer starts at birth. A standing layout listener re-judges the seat at the first pass, takes the centred seat's pivotX from the judge's fresh word, keeps the bottom pivotY on the panel's current height at every pass (280's law, unchanged) — and starts the birth animation only once the stage has been measured twice (the yield's settled height in hand) or a pass repeats the height, with a 150 ms fallback so the window can never wait invisible. The old posted positionPanel() is gone: the layout pass itself is the moment, for every seat, top included. The wait costs a frame or two before the growth; the lunge cost the whole transition.
+
+No bench can exercise this: the panel is shell work and the headless bench carries no shell. The gate is the Android CI compile; Oscar's phone is the judge.
+
+## Presentation impact
+None: shell conduct only, no surface, text or setting. No relay.
 # Logos 1.4.285 — The bubble answers the tap that pastes (Oscar, 2026-12-19)
 
 Oscar's order: when he taps the floating bubble to paste the copied text, he wants an expansive effect — something that confirms the text was taken and that playback is what follows. As it stood, the tap's direct roads landed in silence: the bubble stayed still as if nothing had happened (his example: the second tap, the one that does the deed under separated taps). And when the configuration makes the first tap start the standing audio, that deed should show too; when the configuration is off and the tap does nothing, nothing should show.
