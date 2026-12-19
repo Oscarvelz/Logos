@@ -2096,8 +2096,19 @@ class BubbleService : Service() {
 
     /** Repaint the floating window with the look as it now stands:
      *  sizes relaid out in place, alphas set, the fade re-armed. */
-    private fun applyLook() {
-        handler.post {
+    private fun applyLook(now: Boolean = false) {
+        // The deed itself. It normally rides a post (its callers
+        // include the page bridge, off the main thread), but the
+        // panel's birth and death call it with now = true
+        // (1.4.288): there the window's resize and the bubble's
+        // re-seat must land in ONE turn, resize first — the
+        // posted form landed a beat after openPanel's own seat,
+        // and for those frames the jewel sat displaced by the
+        // window's breathing room (14 dp), hopping out as the
+        // panel deployed and back when the resize landed. Oscar
+        // caught it the moment the deployment itself went quiet:
+        // «se mueve con todo y la ventana — parece un glitch».
+        val deed: () -> Unit = {
             val b = bubble
             if (b != null) {
                 val bp = bubbleParams
@@ -2119,6 +2130,7 @@ class BubbleService : Service() {
             }
             panel?.let { it.alpha = panelAlpha() }
         }
+        if (now) deed() else handler.post(deed)
     }
 
     /** A behaviour choice lands the moment it is set (1.4.270):
@@ -4508,7 +4520,7 @@ class BubbleService : Service() {
         // (1.4.238, see bubbleWindow()): reseated in the same act,
         // so the jewel itself does not move a hair — only its
         // window's touch bounds step back off the panel's corner.
-        applyLook()
+        applyLook(now = true)
         seatBubbleInCorner(false)
         positionPanel()
         // While the window is open, the bubble wears the WINDOW's
@@ -5364,7 +5376,7 @@ class BubbleService : Service() {
         // jewel does not move. (A drag that collapsed the panel on
         // its first MOVE overwrites the seat with its own math in
         // the same event, so the drag never feels this.)
-        applyLook()
+        applyLook(now = true)
         if (bubble != null) seatBubbleInCorner(false)
         // The panel is gone: the dock's wait starts again
         // (1.4.258 — the cycle repeats).

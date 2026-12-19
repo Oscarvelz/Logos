@@ -1,3 +1,15 @@
+# Logos 1.4.288 — The jewel stands still while its window deploys (Oscar, 2026-12-19)
+
+Oscar's verdict on 287: it is nearly there — the window now deploys almost without a problem. One mover remained: when he taps the bubble to deploy the panel, the bubble itself moves along with the window. Only the window should deploy; the floating player should stay still. It reads as a glitch.
+
+The code convicts a race between two deeds. When the panel stands, the bubble's window shrinks by its breathing room (dp(28), the 238 law) and the bubble is re-seated for the smaller window — the seat math compensates exactly, so the jewel lands in the same place. But the two deeds ran in different turns: openPanel re-seated the bubble synchronously, while the resize rode inside applyLook's handler.post and landed a beat later. For those frames the jewel sat in a window still wearing its old size at the new seat's position — displaced by the breathing room's half, 14 dp — and then hopped back when the resize landed. The mirror fired at collapse. The hop hid for months inside the louder defects around it (the birth anchor, then the words pop); the moment 287 quieted the deployment, it was the only movement left, and Oscar's eye found it.
+
+The cure: applyLook gains a now form. Its deed normally rides the post (its callers include the page bridge, off the main thread), but the panel's birth and death now run it inline — resize first, then the re-seat, one turn, one drawn state. The jewel never sits in a mismatched window, so it never hops. Every other caller keeps the posted form, byte for byte.
+
+No bench can exercise this: the panel is shell work and the headless bench carries no shell. The gate is the Android CI compile; Oscar's phone is the judge.
+
+## Presentation impact
+None: shell conduct only, no surface, text or setting. No relay.
 # Logos 1.4.287 — The words land in room that was always theirs (Oscar, 2026-12-19)
 
 Oscar's verdict on 286: same problem. The window comes out like a pop-up — not fluid, a pop: down first, then up.
