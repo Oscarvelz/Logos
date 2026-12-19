@@ -1330,10 +1330,12 @@ class BubbleService : Service() {
             // the page already pulled is not the fresh copy the
             // tap promised to play, so the tap falls back to its
             // old deed and opens the panel: no toast, no delivery.
+            var tapDeed = false
             if (tapCatchAt > 0L) {
                 val armed = System.currentTimeMillis() - tapCatchAt <= 5_000
                 tapCatchAt = 0L
                 if (armed && (text.isEmpty() || !isFreshCatch(c, text))) { onTapFallback?.invoke(); return }
+                tapDeed = armed
             }
             if (text.isEmpty()) {
                 noteTry(c, s("the blink found the clipboard empty", "el parpadeo vio el portapapeles vacío"))
@@ -1342,6 +1344,10 @@ class BubbleService : Service() {
             }
             trySource = "the blink"
             deliver(c, text, manual)
+            // The tap's own catch, landed: the deed answers with
+            // the bubble's rings (1.4.285), as the tap's direct
+            // roads do in tapBubble.
+            if (tapDeed) live?.cheer()
         }
     }
 
@@ -3370,6 +3376,18 @@ class BubbleService : Service() {
         // the tap starts what stands, it never summons what
         // does not. With the automatic mode off, the tap only
         // brings it out, as before.
+        //
+        // The deed answers (1.4.285, Oscar): a tap that takes a
+        // copy or starts the standing audio is answered by the
+        // bubble's rings (cheer) in the same breath — «que me
+        // confirme de que el texto fue pegado y que ahora lo que
+        // sigue es que comienza a reproducir». Until now the
+        // rings answered only on the panel road (openPanel's
+        // watch); the direct tap roads landed in silence and the
+        // bubble stood still as if nothing had happened. A tap
+        // that does nothing — the separated wake, the lever off,
+        // a panel opening or closing — earns no answer: the
+        // effect follows the deed, never the touch.
         if (docked) {
             undockBubble()
             // Separate the taps (1.4.270, Oscar): with the
@@ -3385,7 +3403,7 @@ class BubbleService : Service() {
             if (!queueModeSeen) {
                 trySource = "the tap"
                 val direct = readClipboard(this)
-                if (direct.isNotEmpty() && isFreshCatch(this, direct)) { deliver(this, direct, true); return }
+                if (direct.isNotEmpty() && isFreshCatch(this, direct)) { deliver(this, direct, true); cheer(); return }
             }
             // Only a player that STANDS may be started (1.4.268).
             // The bare play verb, finding nothing standing,
@@ -3396,16 +3414,16 @@ class BubbleService : Service() {
             // forever: his verdict — «los cambios dejaron a la
             // burbuja incapaz de esconderse». The tap starts what
             // stands; it never summons what does not.
-            if (NativeSpeaker.active) { pokeOrWake("play"); return }
+            if (NativeSpeaker.active) { pokeOrWake("play"); cheer(); return }
             val j = runCatching { JSONObject(nowJson) }.getOrNull()
-            if (j != null && j.optBoolean("active")) pokeOrWake("play")
+            if (j != null && j.optBoolean("active")) { pokeOrWake("play"); cheer() }
             return
         }
         if (panel != null || queueModeSeen) { togglePanel(); return }
         trySource = "the tap"
         val direct = readClipboard(this)
         if (direct.isNotEmpty()) {
-            if (isFreshCatch(this, direct)) deliver(this, direct, true) else togglePanel()
+            if (isFreshCatch(this, direct)) { deliver(this, direct, true); cheer() } else togglePanel()
             return
         }
         // The direct read saw nothing — a background service

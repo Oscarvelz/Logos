@@ -1,3 +1,19 @@
+# Logos 1.4.285 — The bubble answers the tap that pastes (Oscar, 2026-12-19)
+
+Oscar's order: when he taps the floating bubble to paste the copied text, he wants an expansive effect — something that confirms the text was taken and that playback is what follows. As it stood, the tap's direct roads landed in silence: the bubble stayed still as if nothing had happened (his example: the second tap, the one that does the deed under separated taps). And when the configuration makes the first tap start the standing audio, that deed should show too; when the configuration is off and the tap does nothing, nothing should show.
+
+The house already had the answer's shape: cheer(), the halo's two-beat expansion (scale 1 → 1.55, alpha 0.7 → 0), «¡lo tengo!». But it was wired only to the panel road — openPanel watches for a delivery after it opens and cheers at 900/1900 ms. The tap's own roads never called it. This wave calls cheer() at the tap's deed, in the same breath as the deed itself:
+
+- tapBubble, docked branch: after the fresh copy is delivered (deliver), and after each play verb spoken for a standing player (the shell's voice, or the page's) — the resume deed shows too, as he asked.
+- tapBubble, standing branch: after the fresh copy is delivered on the direct read.
+- deliverFromClip: when the catch that lands is the tap's own blink catch (its arm armed and the text fresh), the delivery is answered with the rings as well.
+
+The effect follows the deed, never the touch: the separated wake tap (a wake and nothing more), a tap with the automatic lever off, and taps that only open or close the panel earn no answer — exactly his «si esa configuración está desactivada, no pasa nada, no se muestra nada». The panel road's standing cheer is untouched, and cheer's own 1.5 s throttle keeps two answers from stacking.
+
+No bench can exercise this: the bubble is shell work, and the headless bench carries no shell. The gate is the Android CI compile; Oscar's phone is the judge.
+
+## Presentation impact
+None: shell conduct only, no surface, text or setting. No relay.
 # Logos 1.4.284 — The focus claim stops cutting his resumes (Oscar, 2026-12-18)
 
 Oscar's report: he taps play on a text that has already begun, the player starts, he hears a word — sometimes two — and it stops by itself; he has to tap the floating play a second time for the reading to go. He asked whether the defect was Logos's or Android's. It is Logos's, at the seam.
