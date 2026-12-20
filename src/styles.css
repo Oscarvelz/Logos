@@ -819,6 +819,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   box-shadow: 0 30px 80px -24px rgba(0,0,0,.75), 0 0 0 1px rgba(255,255,255,.02), inset 0 1px 0 rgba(255,255,255,.05);
 }
 .sheet h3 { font-family: var(--font-display); font-weight: 400; font-size: 30px; margin: 0 4px 12px; }
+/* A sheet whose title carries its describing icon (wrap law rule 12):
+   the icon's disc and the title share one line and one rhythm. */
+.sheet-h { display: flex; align-items: center; gap: 12px; margin: 0 4px 12px; }
+.sheet-h h3 { margin: 0; }
+/* The probe's dumps (1.4.292): each notification its own card, folded
+   until its header is tapped — no endless rows of data standing open. */
+.notif-dump { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 10px 12px; }
+.notif-dump + .notif-dump { margin-top: 8px; }
+.notif-dump-h { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.notif-dump-h .grow { flex: 1; min-width: 0; }
+.notif-dump-h svg { flex: none; color: var(--muted); }
+.notif-dump-b { margin-top: 8px; display: grid; gap: 3px; }
 @keyframes fadeIn { from { opacity: 0; } }
 @keyframes popIn { from { opacity: 0; transform: translate(-50%, -46%) scale(.96); } }
 

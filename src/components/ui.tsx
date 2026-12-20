@@ -1,5 +1,5 @@
 import { isOriginalFavorite } from '../lib/settings.ts'
-import { Check, ChevronDown, Lock, LockOpen, Star, Trash2 } from 'lucide-react'
+import { Check, ChevronDown, Lock, LockOpen, Star, Trash2, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { createStore, useStore } from '../lib/store.ts'
@@ -30,7 +30,7 @@ export function Toasts() {
 }
 
 // ── Sheet ──
-export function Sheet({ open, onClose, title, children, present }: { open: boolean; onClose: () => void; title?: string; children: ReactNode; present?: string }) {
+export function Sheet({ open, onClose, title, icon, children, present }: { open: boolean; onClose: () => void; title?: string; icon?: ReactNode; children: ReactNode; present?: string }) {
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -44,7 +44,9 @@ export function Sheet({ open, onClose, title, children, present }: { open: boole
       <div className="scrim" data-present="shell-sheet-scrim" onClick={onClose} />
       <div className="sheet" data-present={present ?? 'shell-sheet'} role="dialog" aria-modal="true" aria-label={title}>
         <div className="sheet-grip" />
-        {title && <h3>{title}</h3>}
+        {title && (icon
+          ? <div className="sheet-h"><span className="set-ic">{icon}</span><h3>{title}</h3></div>
+          : <h3>{title}</h3>)}
         {children}
       </div>
     </>,
@@ -56,33 +58,38 @@ export function Sheet({ open, onClose, title, children, present }: { open: boole
 // Oscar (1.4.87): nothing is deleted by a single tap. Every file deletion
 // in the app asks first, in this one window, so the question always looks
 // the same wherever it is asked. Resolves true only on an explicit Delete.
-type ConfirmReq = { title: string; body?: string; okLabel: string; danger: boolean; resolve: (ok: boolean) => void }
+type ConfirmReq = { title: string; body?: string; okLabel: string; cancelLabel?: string; danger: boolean; icon?: LucideIcon; resolve: (ok: boolean) => void }
 const confirmStore = createStore<{ req: ConfirmReq | null }>({ req: null })
-export function confirmDelete(title: string, body?: string): Promise<boolean> {
+export function confirmDelete(title: string, body?: string, icon?: LucideIcon): Promise<boolean> {
   return new Promise((resolve) => {
     confirmStore.get().req?.resolve(false)
-    confirmStore.set({ req: { title, body, okLabel: 'Delete', danger: true, resolve } })
+    confirmStore.set({ req: { title, body, okLabel: 'Delete', danger: true, icon: icon ?? Trash2, resolve } })
   })
 }
 /** A question, not a warning (Oscar, 1.4.192): the same one window, with a
  *  primary affirmative instead of the red Delete — for the asks that guard
  *  a replacement rather than a removal. Resolves true only on the explicit
  *  affirmative; Cancel, the scrim and Escape all resolve false. */
-export function confirmAsk(title: string, body: string | undefined, okLabel: string): Promise<boolean> {
+export function confirmAsk(title: string, body: string | undefined, okLabel: string, icon?: LucideIcon, cancelLabel?: string): Promise<boolean> {
   return new Promise((resolve) => {
     confirmStore.get().req?.resolve(false)
-    confirmStore.set({ req: { title, body, okLabel, danger: false, resolve } })
+    confirmStore.set({ req: { title, body, okLabel, cancelLabel, danger: false, icon, resolve } })
   })
 }
 export function ConfirmHost() {
   const { req } = useStore(confirmStore)
   if (!req) return null
   const done = (ok: boolean) => { confirmStore.set({ req: null }); req.resolve(ok) }
+  // Wrap law, rule 12 (Oscar, 2026-12-06, re-ordered 2026-12-20):
+  // every popup window carries the icon that describes it, beside
+  // its title and on the same line — without it the window reads
+  // empty. The icon rides in the house's tinted disc (.set-ic).
+  const ReqIcon = req.icon
   return (
-    <Sheet open onClose={() => done(false)} title={req.title} present="shell-confirm-host">
+    <Sheet open onClose={() => done(false)} title={req.title} icon={ReqIcon ? <ReqIcon size={19} /> : undefined} present="shell-confirm-host">
       {req.body && <p className="keepask-body">{req.body}</p>}
       <div className="row" style={{ gap: 8 }}>
-        <button className="btn ghost grow" onClick={() => done(false)}>{t('Cancel')}</button>
+        <button className="btn ghost grow" onClick={() => done(false)}>{t(req.cancelLabel ?? 'Cancel')}</button>
         {req.danger
           ? <button className="btn danger grow" onClick={() => done(true)}><Trash2 size={16} /> {t(req.okLabel)}</button>
           : <button className="btn primary grow" onClick={() => done(true)}>{t(req.okLabel)}</button>}

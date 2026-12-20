@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { exportBackup, importBackup, BackupImportError } from '../lib/backup.ts'
-import { Bell, Check, ChevronDown, ChevronRight, Cpu, Download, GraduationCap, HardDrive, Languages, Loader2, Mic, Palette, PictureInPicture2, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { Bell, Check, ChevronDown, ChevronRight, Cpu, Download, GraduationCap, HardDrive, Languages, ListOrdered, Loader2, Mic, Palette, PictureInPicture2, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { t } from '../lib/i18n.ts'
 import { useStore } from '../lib/store.ts'
 import { settings, applyTheme, READER_SCALES, stepReaderScale, type Theme, type LegacyTheme } from '../lib/settings.ts'
@@ -15,7 +15,7 @@ import { PresentationSearch } from '../lib/presentation-search.tsx'
 import { launchPresentation } from '../lib/presentation-host.tsx'
 import { pronEntries, savePronEntries, type PronEntry } from '../lib/pronounce.ts'
 
-const VERSION = '1.4.291'
+const VERSION = '1.4.292'
 
 /** Running inside the Logos Android app (its WebView has no browser voices, and its storage is the app's own). */
 const IN_APP = /LogosAndroid/.test(navigator.userAgent)
@@ -24,6 +24,7 @@ const IN_APP = /LogosAndroid/.test(navigator.userAgent)
  *  system's grant live in the shell; the Settings card reads them
  *  through these four doors. */
 type NotifDump = {
+  dkey?: string
   app?: string; pkg?: string; at?: number; count?: number
   title?: string; convTitle?: string; text?: string; bigText?: string
   subText?: string; infoText?: string; tag?: string; groupKey?: string
@@ -283,6 +284,10 @@ export function SettingsPage() {
   // listener recorded — so the card polls them while it stands open.
   const [notifGranted, setNotifGranted] = useState<boolean | null>(null)
   const [notifDumps, setNotifDumps] = useState<NotifDump[]>([])
+  // Each dump folds (Oscar, 2026-12-20): the list shows one header
+  // per notification, and its fields deploy only on its tap — no
+  // endless rows of data standing open.
+  const [notifOpen, setNotifOpen] = useState<Record<string, boolean>>({})
   useEffect(() => {
     if (!IN_APP) return
     const pull = () => {
@@ -426,7 +431,7 @@ export function SettingsPage() {
               {e.status === 'loading' ? <Loader2 size={18} className="spin" /> : <Download size={18} />} {e.cached ? t('Load now') : t('Download now')}
             </button>
           )}
-          <button className="btn danger" data-present="set-neural-delete" onClick={async () => { if (!await confirmDelete(t('Delete the voice model?'), t('The downloaded neural voice will be removed from this device. You can download it again whenever you want.'))) return; endSession(); await deleteModel(); refresh(); toast(t('Voice model removed from this device')) }} disabled={e.status === 'loading' || (!modelBytes && !e.cached)}>
+          <button className="btn danger" data-present="set-neural-delete" onClick={async () => { if (!await confirmDelete(t('Delete the model?'), t('The downloaded neural voice will be removed from this device. You can download it again whenever you want.'))) return; endSession(); await deleteModel(); refresh(); toast(t('Voice model removed from this device')) }} disabled={e.status === 'loading' || (!modelBytes && !e.cached)}>
             <Trash2 size={18} /> {t('Delete model')}
           </button>
         </div>
@@ -654,7 +659,7 @@ export function SettingsPage() {
       </SetCard>
       </section>
       <section className="set-group">
-      <SetCard icon={<Bell size={19} />} title={t('Notification listening')} sub={t('First, Logos learns what each notification carries.')}>
+      <SetCard icon={<Bell size={19} />} title={t('Notifications')} sub={t('First, Logos learns what each notification carries.')}>
       <div className="list">
         <div className="list-row">
           <div className="grow">
@@ -662,15 +667,14 @@ export function SettingsPage() {
             <div className="d">{t('On: Logos records what each arriving notification carries, in the list below. Nothing is read aloud yet, and nothing leaves the phone.')}</div>
           </div>
           <Switch label={t('Listen to notifications')} on={st.notifListen} onChange={async (v) => {
-            // Oscar's amendment and corrections (2026-12-20):
-            // switching the listening ON asks once, in a confirmation
-            // window, whether the playback line goes on with it —
-            // the notifications' own register line, never the
-            // player's Copy queue. The answer is saved with the
-            // listening itself; Cancel in the window counts as a no
-            // to the line, never as a no to the listening.
+            // The activation window (291; Oscar, 2026-12-20 11:37):
+            // switching the listening ON asks whether the playback
+            // line goes on with it. His correction of the same
+            // morning: the window is justified — but its negative is
+            // never «Cancel», which reads as cancelling the listening
+            // itself; it is «Pass» («Paso»), a no to the line alone.
             if (!v) { settings.set({ notifListen: false }); return }
-            const play = await confirmAsk(t('Also turn on the playback line?'), t('With the playback line on, notifications are kept in their own register and play by themselves, in order: each one is announced first, and a reading already going pauses and then resumes. Without it, each notification is read as it arrives, one by one, with no line.'), t('Turn it on'))
+            const play = await confirmAsk(t('Turn on the line?'), t('With the line on, arriving notifications group into a queue and are read in order, one after another: each one is announced first, and a reading already going pauses and then resumes. Without it, each notification is read as it arrives.'), t('Turn it on'), ListOrdered, 'Pass')
             settings.set({ notifListen: true, notifLine: play })
           }} />
         </div>
@@ -678,7 +682,7 @@ export function SettingsPage() {
           <div className="list-row">
             <div className="grow">
               <div className="t">{t('Playback line')}</div>
-              <div className="d">{t('On: notifications wait in their own register and play in order. Off: each one is read as it arrives.')}</div>
+              <div className="d">{t('On: arriving notifications group into a line and are read in order. Off: each one is read as it arrives.')}</div>
             </div>
             <Switch label={t('Playback line')} on={st.notifLine} onChange={(v) => settings.set({ notifLine: v })} />
           </div>
@@ -702,17 +706,28 @@ export function SettingsPage() {
             <div className="grow"><div className="d">{t('Nothing recorded yet. Turn the switch on, grant access, and let a notification arrive.')}</div></div>
           </div>
         )}
-        {IN_APP && notifDumps.map((dm, i) => (
-          <div className="list-row col" key={`${dm.pkg}|${dm.at}|${i}`}>
-            <div className="t">{dm.app || dm.pkg} · {dm.at ? new Date(dm.at).toLocaleTimeString() : ''}{(dm.count ?? 1) > 1 ? ` · ×${dm.count}` : ''}</div>
-            {([['title', dm.title], ['convTitle', dm.convTitle], ['text', dm.text], ['bigText', dm.bigText], ['subText', dm.subText], ['infoText', dm.infoText], ['tag', dm.tag], ['groupKey', dm.groupKey], ['shortcutId', dm.shortcut], ['channelId', dm.channel], ['category', dm.category], ['intentPkg', dm.intentPkg]] as [string, string | undefined][]).filter(([, v]) => !!v).map(([k, v]) => (
-              <div className="d mono" key={k} style={{ wordBreak: 'break-word' }}>{k}: {v}</div>
-            ))}
-            {(dm.messages ?? []).map((m, j) => (
-              <div className="d mono" key={j} style={{ wordBreak: 'break-word' }}>sender: {m.sender || '—'} · {m.text}</div>
-            ))}
-          </div>
-        ))}
+        {IN_APP && notifDumps.map((dm) => {
+          const dkey = dm.dkey || `${dm.pkg}|${dm.at}`
+          const open = !!notifOpen[dkey]
+          return (
+            <div className="notif-dump" key={dkey}>
+              <button type="button" className="notif-dump-h" aria-expanded={open} onClick={() => setNotifOpen((s) => ({ ...s, [dkey]: !open }))}>
+                <span className="grow t">{dm.app || dm.pkg} · {dm.at ? new Date(dm.at).toLocaleTimeString() : ''}{(dm.count ?? 1) > 1 ? ` · ×${dm.count}` : ''}</span>
+                {open ? <ChevronDown size={17} /> : <ChevronRight size={17} />}
+              </button>
+              {open && (
+                <div className="notif-dump-b">
+                  {([['title', dm.title], ['convTitle', dm.convTitle], ['text', dm.text], ['bigText', dm.bigText], ['subText', dm.subText], ['infoText', dm.infoText], ['tag', dm.tag], ['groupKey', dm.groupKey], ['shortcutId', dm.shortcut], ['channelId', dm.channel], ['category', dm.category], ['intentPkg', dm.intentPkg]] as [string, string | undefined][]).filter(([, v]) => !!v).map(([k, v]) => (
+                    <div className="d mono" key={k} style={{ wordBreak: 'break-word' }}>{k}: {v}</div>
+                  ))}
+                  {(dm.messages ?? []).map((m, j) => (
+                    <div className="d mono" key={j} style={{ wordBreak: 'break-word' }}>sender: {m.sender || '—'} · {m.text}</div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )
+        })}
         {IN_APP && notifDumps.length > 0 && (
           <div className="list-row">
             <button className="btn ghost" onClick={() => { notifDroid()?.bubbleNotifClear?.(); setNotifDumps([]) }}>{t('Clear list')}</button>

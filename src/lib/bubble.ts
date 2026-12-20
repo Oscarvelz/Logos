@@ -4,6 +4,7 @@
 // windows holds the focus, so the reading happens at the tap on the bubble (or on
 // arriving in Logos, when the app is in front). What it plays replaces what was
 // playing, always with an Undo, so no text is ever lost to it.
+import { ClipboardPaste } from 'lucide-react'
 import { settings, saveLastText } from './settings.ts'
 import { drafts } from './drafts.ts'
 import { listen, loadText, play, pauseFromShell, endSession, stepRate, setRate, seek, seekFraction, seekToMs, refreshVoices, voiceFor, sentenceProgress, wordClock, levels, registerTrackSkip } from '../player/listen.ts'
@@ -1252,9 +1253,10 @@ export function initBubble() {
           if (clipAskOpen) return
           clipAskOpen = true
           void confirmAsk(
-            t('Replace with the copied text?'),
+            t('Replace the text?'),
             t('You copied a new text. If you replace, what is loaded now is set aside — its card will bring it back where you left it.'),
             t('Replace'),
+            ClipboardPaste,
           ).then((ok) => {
             clipAskOpen = false
             if (ok) playClipboardText(text)

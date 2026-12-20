@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPE } from 'react'
 import { readClipboard } from '../lib/clipboard.ts'
-import { AudioLines, BookDown, BookOpen, Bookmark, ChevronDown, ChevronUp, ClipboardPaste, Clock, Eraser, Gauge, Globe, Languages, Library as LibraryIcon, ListMusic, Loader2, Moon, PanelBottomClose, PanelBottomOpen, Pause, PenLine, Play, SkipBack, SkipForward, X } from 'lucide-react'
+import { AudioLines, BookDown, BookOpen, Bookmark, ChevronDown, ChevronUp, ClipboardPaste, Clock, Eraser, Gauge, Globe, Languages, Library as LibraryIcon, ListMinus, ListMusic, ListPlus, ListX, Loader2, Moon, PanelBottomClose, PanelBottomOpen, Pause, PenLine, Play, SkipBack, SkipForward, Trash2, X } from 'lucide-react'
 import { queue } from '../lib/queue.ts'
 import { playQueueAt, sendQueueToLater, saveQueueItemToLater, stepQueue } from '../lib/bubble.ts'
 import { removeItem as dropQueueItem, clearQueue, moveItem } from '../lib/queue.ts'
@@ -71,8 +71,8 @@ export function ListenPage() {
   // questions here, in the panel's own words, short and direct.
   const askQueueMode = async (v: boolean) => {
     if (v) {
-      if (await confirmAsk(t('Turn on the copy queue?'), t('What you copy will line up and play one text after the next, instead of replacing what is playing.'), t('Turn it on'))) settings.set({ copyQueue: true })
-    } else if (await confirmAsk(t('Turn off the copy queue?'), t('The line will be erased, and copies will stop lining up — a copy will take the stage as it did before.'), t('Turn it off'))) {
+      if (await confirmAsk(t('Turn on the queue?'), t('What you copy will line up and play one text after the next, instead of replacing what is playing.'), t('Turn it on'), ListPlus)) settings.set({ copyQueue: true })
+    } else if (await confirmAsk(t('Turn off the queue?'), t('The line will be erased, and copies will stop lining up — a copy will take the stage as it did before.'), t('Turn it off'), ListMinus)) {
       settings.set({ copyQueue: false })
     }
   }
@@ -467,14 +467,14 @@ export function ListenPage() {
                     </button>
                     {canUp && <button className="icon-btn" onClick={() => moveItem(it.id, -1)} aria-label={t('Move up')} title={t('Move up')}><ChevronUp size={17} /></button>}
                     {canDown && <button className="icon-btn" onClick={() => moveItem(it.id, 1)} aria-label={t('Move down')} title={t('Move down')}><ChevronDown size={17} /></button>}
-                    {it.kind === 'copy' && <button className="icon-btn" onClick={() => { void (async () => { if (await confirmAsk(t('Save to Listen later'), t('"{x}" will be saved in the Library to hear later.', { x: it.title || t('Copied text') }), t('Save'))) void saveQueueItemToLater(it) })() }} aria-label={t('Save to Listen later')} title={t('Save to Listen later')}><BookDown size={17} /></button>}
-                    <button className="icon-btn" onClick={() => { void (async () => { if (await confirmAsk(t('Remove from the queue'), t('"{x}" will leave the line.', { x: it.title || t('Copied text') }), t('Remove'))) dropQueueItem(it.id) })() }} aria-label={t('Remove from the queue')} title={t('Remove')}><X size={17} /></button>
+                    {it.kind === 'copy' && <button className="icon-btn" onClick={() => { void (async () => { if (await confirmAsk(t('Save to Listen later'), t('"{x}" will be saved in the Library to hear later.', { x: it.title || t('Copied text') }), t('Save'), BookDown)) void saveQueueItemToLater(it) })() }} aria-label={t('Save to Listen later')} title={t('Save to Listen later')}><BookDown size={17} /></button>}
+                    <button className="icon-btn" onClick={() => { void (async () => { if (await confirmAsk(t('Remove from the queue'), t('"{x}" will leave the line.', { x: it.title || t('Copied text') }), t('Remove'), Trash2)) dropQueueItem(it.id) })() }} aria-label={t('Remove from the queue')} title={t('Remove')}><X size={17} /></button>
                   </div>
                 )
               })}
               <div className="row" style={{ gap: 8, marginTop: 12 }}>
                 <button className="btn primary" style={{ flex: 1 }} onClick={() => { void sendQueueToLater(); closeQueueSheet() }}>{t('Send all to Listen later')}</button>
-                <button className="btn ghost" onClick={() => { void (async () => { if (await confirmAsk(t('Empty the queue'), t('Every text in the line will be removed. What is playing keeps playing.'), t('Empty it'))) clearQueue() })() }}>{t('Clear')}</button>
+                <button className="btn ghost" onClick={() => { void (async () => { if (await confirmAsk(t('Empty the queue'), t('Every text in the line will be removed. What is playing keeps playing.'), t('Empty it'), ListX)) clearQueue() })() }}>{t('Clear')}</button>
               </div>
             </div>}
       </Sheet>
