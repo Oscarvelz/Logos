@@ -1,3 +1,13 @@
+1.4.293 — The ghost button gets its body (Oscar's verdict, 2026-12-20)
+
+Origin: Oscar's photo of the live 1.4.292 window on his own phone — the activation window itself pleased him; what failed was its «Paso» button: «El botón de paso le hace falta verse, no hay contraste y se ve como texto suelto. Si hay otro botón que no tenga contraste de esa forma, corrígelo también en la app.»
+
+The defect is one line of CSS and one class wide: `.btn.ghost` stripped the base button of BOTH its background and its border (`background: transparent; border-color: transparent`), so all sixteen ghost buttons in the app — Cancel/Pass in every confirmation window, the shelf's Once, Not now, Library/New, Mark anyway, the queue's Clear, Close, Import backup, the probe's Clear list — stood as bare words on whatever ground they fell on. Wrap law, class 4 (texto suelto): text whose immediate background is the general background, with no tray of its own.
+
+The cure is the class, not the instance: the ghost now keeps a quiet body — a 5% wash of the text colour for its ground and the house line (`var(--line)`) for its edge — staying plainly the secondary beside a filled primary, and plainly a button. The round icon seats (.icon-btn) are a different form — a glyph in a fixed round target, with a filled variant — and are not loose text; they stand as they were.
+
+Bench: the activation window, the queue window and the probe's Clear list photographed at phone width in Cyberpunk/Spanish — «Paso» sits in its tray in all of them. Page-only wave; no shell change; no Presentation relay (Oscar's order of 2026-12-20 stands).
+
 1.4.292 — The probe's form, by Oscar's eye (2026-12-20)
 
 Origin: Oscar's first phone run of the 291 probe (five screenshots, 2026-12-20 11:25) and his four numbered orders on them. The probe itself works on his phone — access granted, dumps landing (fooView, Photos) — and all four orders are FORM, judged under the wrap law (ley-de-envoltorio):

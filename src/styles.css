@@ -509,7 +509,15 @@ button.set-card-h { width: 100%; background: none; border: 0; padding: 0; cursor
   background: linear-gradient(180deg, var(--accent-2), var(--accent)); color: var(--accent-ink); border-color: transparent;
   box-shadow: 0 10px 30px -12px var(--accent-glow), 0 1px 0 rgba(255, 255, 255, .35) inset;
 }
-.btn.ghost { background: transparent; border-color: transparent; }
+/* The ghost button carries a body (Oscar's verdict on the live
+   1.4.292 window, 2026-12-20): stripped of background and border it
+   read as loose text — «Paso» floated on the window's ground with no
+   contrast, and the same was true of every ghost in the app (Cancel
+   in every window, Clear, Close, Not now…). Wrap law, class 4: no
+   loose text — a button sits in its own tray. The ghost stays the
+   quiet one beside a primary: a faint wash and the house line for
+   its edge, never the accent's fill. */
+.btn.ghost { background: color-mix(in srgb, var(--text) 5%, transparent); border-color: var(--line); }
 .btn.danger { color: var(--danger); }
 .btn.sm { height: 40px; padding: 0 14px; font-size: 14px; }
 .btn.block { width: 100%; }
