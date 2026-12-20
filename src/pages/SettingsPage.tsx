@@ -15,7 +15,7 @@ import { PresentationSearch } from '../lib/presentation-search.tsx'
 import { launchPresentation } from '../lib/presentation-host.tsx'
 import { pronEntries, savePronEntries, type PronEntry } from '../lib/pronounce.ts'
 
-const VERSION = '1.4.289'
+const VERSION = '1.4.290'
 
 /** Running inside the Logos Android app (its WebView has no browser voices, and its storage is the app's own). */
 const IN_APP = /LogosAndroid/.test(navigator.userAgent)
@@ -264,11 +264,36 @@ export function SettingsPage() {
   const [pFrom, setPFrom] = useState('')
   const [pTo, setPTo] = useState('')
   const [pLang, setPLang] = useState<'en' | 'es'>(() => settings.get().uiLang)
+  // 1.4.290 (Oscar's orders): the entries list folds away, and tapping
+  // an entry loads it into the form to be edited in place — no more
+  // delete-and-retype. pEdit is the index being edited; pLangTouched
+  // records whether the language Seg was touched during the edit, so
+  // an unscoped entry (both languages) keeps its scope unless Oscar
+  // himself changes it.
+  const [pronOpen, setPronOpen] = useState(false)
+  const [pEdit, setPEdit] = useState<number | null>(null)
+  const [pLangTouched, setPLangTouched] = useState(false)
   const savePron = (list: PronEntry[]) => { setPron(list); savePronEntries(list) }
-  const addPron = () => {
+  const clearPronForm = () => { setPEdit(null); setPFrom(''); setPTo(''); setPLangTouched(false) }
+  const startPronEdit = (e: PronEntry, i: number) => {
+    setPEdit(i); setPFrom(e.from); setPTo(e.to)
+    setPLang(e.lang ?? settings.get().uiLang); setPLangTouched(false)
+  }
+  const savePronForm = () => {
     const from = pFrom.trim()
     const to = pTo.trim()
     if (!from || !to) return
+    if (pEdit !== null && pron[pEdit]) {
+      // Editing replaces the entry where it stands; any OTHER entry
+      // for the same word in the same language gives way, exactly as
+      // when adding (R3-T7-1's replace rule).
+      const lang = pLangTouched ? pLang : pron[pEdit].lang
+      savePron(pron.map((x, idx) => (idx === pEdit ? { from, to, lang } : x))
+        .filter((x, idx) => idx === pEdit || !(x.from.toLowerCase() === from.toLowerCase() && x.lang === lang)))
+      clearPronForm()
+      toast(t('“{from}” will be read as “{to}”', { from, to }))
+      return
+    }
     // An entry is born WITH its language (R3-T7-1), and adding one
     // replaces only the entry for the same word in the SAME language.
     // The old filter keyed on the word alone: adding an English
@@ -404,23 +429,30 @@ export function SettingsPage() {
       <SetCard present="set-pron" icon={<Mic size={19} />} title={t('Pronunciation')} sub={t('Words said your way — names, places, terms of art.')}>
       <div className="list">
         <div className="list-row col">
-          <div className="grow"><div className="t">{t('Say it your way')}</div><div className="d" data-present="set-pron-scope">{t('Applies to listening and to exported audio, in every book — each entry in the language you give it. Codes and links are already named, not spelled out.')}</div></div>
+          <div className="grow"><div className="t">{t('Say it your way')}</div><div className="d" data-present="set-pron-scope">{t('Applies to listening and to exported audio, in every book — each entry in the language you give it. Codes, links and emojis are named, not spelled out; your entry for an emoji wins over its built-in name.')}</div></div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
             <input className="text-input" data-present="set-pron-from" style={{ height: 44, width: '100%' }} placeholder={t('Word in the book')} value={pFrom} onChange={(e) => setPFrom(e.target.value)} />
             <div className="row" style={{ gap: 8, alignItems: 'center' }}>
               <span className="d">{t('Language')}</span>
-              <Seg present="set-pron-lang" presentLang={st.uiLang} value={pLang} label={t('Language')} onChange={(v: 'en' | 'es') => setPLang(v)} options={[{ value: 'en', label: 'English' }, { value: 'es', label: 'Español' }]} />
+              <Seg present="set-pron-lang" presentLang={st.uiLang} value={pLang} label={t('Language')} onChange={(v: 'en' | 'es') => { setPLang(v); setPLangTouched(true) }} options={[{ value: 'en', label: 'English' }, { value: 'es', label: 'Español' }]} />
             </div>
-            <div className="row" style={{ gap: 8 }}>
-              <input className="text-input" data-present="set-pron-to" style={{ height: 44, flex: 1, minWidth: 0, width: 'auto' }} placeholder={t('Say it as')} value={pTo} onChange={(e) => setPTo(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') addPron() }} />
-              <button className="btn primary" data-present="set-pron-add" onClick={addPron} disabled={!pFrom.trim() || !pTo.trim()}><Plus size={17} /> {t('Add')}</button>
+            <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+              <input className="text-input" data-present="set-pron-to" style={{ height: 44, flex: '1 1 160px', width: 'auto' }} placeholder={t('Say it as')} value={pTo} onChange={(e) => setPTo(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') savePronForm() }} />
+              <button className="btn primary" data-present="set-pron-add" onClick={savePronForm} disabled={!pFrom.trim() || !pTo.trim()}>{pEdit !== null ? <Check size={17} /> : <Plus size={17} />} {pEdit !== null ? t('Save changes') : t('Add')}</button>
+              {pEdit !== null && <button className="btn ghost" onClick={clearPronForm}>{t('Cancel')}</button>}
             </div>
           </div>
         </div>
-        {pron.map((e, i) => (
-          <div className="list-row" data-present="set-pron-entry" key={`${e.from.toLowerCase()}|${e.lang ?? 'all'}|${i}`}>
-            <div className="grow"><div className="t">{e.from}</div><div className="d">{t('read as “{to}”', { to: e.to })} · {e.lang ? t(e.lang === 'es' ? 'Spanish' : 'English') : t('Both languages')}</div></div>
-            <button className="btn sm ghost" data-present="set-pron-remove" aria-label={t('Remove {from}', { from: e.from })} onClick={() => savePron(pron.filter((x) => x !== e))}><X size={16} /></button>
+        {pron.length > 0 && (
+          <div className="list-row" onClick={() => setPronOpen(!pronOpen)} style={{ cursor: 'pointer' }}>
+            <div className="grow"><div className="t">{t('Dictionary')}</div><div className="d">{t('{n} entries — tap one to edit it', { n: pron.length })}</div></div>
+            {pronOpen ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+          </div>
+        )}
+        {pronOpen && pron.map((e, i) => (
+          <div className="list-row" data-present="set-pron-entry" key={`${e.from.toLowerCase()}|${e.lang ?? 'all'}|${i}`} onClick={() => startPronEdit(e, i)} style={{ cursor: 'pointer' }}>
+            <div className="grow"><div className="t" style={pEdit === i ? { color: 'var(--accent)' } : undefined}>{e.from}</div><div className="d">{t('read as “{to}”', { to: e.to })} · {e.lang ? t(e.lang === 'es' ? 'Spanish' : 'English') : t('Both languages')}</div></div>
+            <button className="btn sm ghost" data-present="set-pron-remove" aria-label={t('Remove {from}', { from: e.from })} onClick={(ev) => { ev.stopPropagation(); if (pEdit === i) clearPronForm(); else if (pEdit !== null && i < pEdit) setPEdit(pEdit - 1); savePron(pron.filter((x) => x !== e)) }}><X size={16} /></button>
           </div>
         ))}
       </div>

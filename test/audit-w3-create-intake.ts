@@ -74,8 +74,10 @@ check('F8-5 "U.S. It" splits at the true end', JSON.stringify(segs('He lives in 
 check('F8-5 mid-sentence etc. before lowercase stays joined', segs('Apples, etc. were on the list.').length === 1, JSON.stringify(segs('Apples, etc. were on the list.')))
 
 // ── T7-10 basis: letter-less text yields zero segments ─────────
+// (Amended 1.4.290, Oscar's order: an emoji has a built-in name to
+// say, so emoji-bearing text segments; pure punctuation still dies.)
 check('T7-10 segmentText("!!! ???") = 0', segmentText('!!! ???').length === 0)
-check('T7-10 segmentText(emoji) = 0', segmentText('😀 🎉 ✨').length === 0)
+check('T7-10 segmentText(emoji) = 1 (1.4.290: emojis are named)', segmentText('😀 🎉 ✨').length === 1)
 check('T7-10 segmentText("Hello.") = 1', segmentText('Hello.').length === 1)
 
 // ── F8-6 bare domain ending a sentence ─────────────────────────

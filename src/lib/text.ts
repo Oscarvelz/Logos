@@ -2,6 +2,7 @@
 // lightweight English/Spanish language detector.
 import type { Lang } from './voices.ts'
 import { applyPron } from './pronounce.ts'
+import { nameEmojis } from './emoji.ts'
 
 export type Segment = {
   index: number
@@ -122,7 +123,9 @@ export function segmentText(source: string, langMode: Lang | 'auto' = 'auto'): S
     })
   }
   return out
-    .filter((s) => /[\p{L}\p{N}]/u.test(s.text))
+    // 1.4.290: a segment of pure punctuation still dies here, but a
+    // line that is only an emoji now survives — it has a name to say.
+    .filter((s) => /[\p{L}\p{N}]/u.test(s.text) || /\p{Extended_Pictographic}/u.test(s.text))
     .map(({ paraLang, ...s }, index) => {
       let lang: Lang = paraLang
       // 1.4.57: finer switching for mixed-language texts — a clearly-other-language
@@ -743,5 +746,9 @@ export function speakable(text: string, lang?: Lang): string {
     .trim()
   // The segment's language rides along (T7-09): language-scoped
   // dictionary entries fire only on their own language's segments.
-  return applyPron(out, lang)
+  // 1.4.290: after the dictionary has spoken, any emoji still standing
+  // is named from the built-in table, in the same language — Oscar's
+  // order («no voy a crear un diccionario manualmente para cada
+  // emoji»). A taught entry always wins: it fires first, here.
+  return nameEmojis(applyPron(out, lang), lang)
 }
