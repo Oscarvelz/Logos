@@ -205,6 +205,15 @@ class NotifListener : NotificationListenerService() {
             // birth and stands still across updates, so the reader
             // judges an arrival's freshness by this stamp instead.
             dump.put("seen", System.currentTimeMillis())
+            // A standing ticker — a foreground service's notice, a
+            // player refreshing itself, an app "checking for
+            // messages" — renews itself endlessly and its count
+            // counts refreshes, not messages (Oscar's verdict on
+            // the probe, 2026-12-20: the numbers were an
+            // exaggeration and the register held no content he
+            // wanted). The mark lets the ear skip the class whole:
+            // tickers are registered, never read, never a chat.
+            dump.put("ongoing", (n.flags and Notification.FLAG_ONGOING_EVENT) != 0)
             dump.put("nid", sbn.id)
             dump.put("tag", sbn.tag ?: "")
             dump.put("groupKey", sbn.groupKey ?: "")

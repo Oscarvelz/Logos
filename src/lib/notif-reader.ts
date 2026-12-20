@@ -98,6 +98,10 @@ async function runTick() {
       : { sig: prev?.sig ?? '', msgs: prev?.msgs ?? 0, attempts: 0, forSig: sp.mark.sig, forMsgs: sp.mark.msgs }
     ledger[dkey] = entry
     ledgerDirty = true
+    // A standing ticker is never read (Oscar's verdict): its count
+    // counts refreshes, not messages, and its text is a status,
+    // not content. The ledger walks past it in silence.
+    if (d.ongoing) { entry.sig = sp.mark.sig; entry.msgs = sp.mark.msgs; continue }
     if (!sp.lines.length) { entry.sig = sp.mark.sig; entry.msgs = sp.mark.msgs; continue }
     if (st.notifMutedStreams.includes(skey)) { entry.sig = sp.mark.sig; entry.msgs = sp.mark.msgs; continue }
     const fresh = st.notifLine || (typeof d.seen === 'number' && Date.now() - d.seen < FRESH_MS)

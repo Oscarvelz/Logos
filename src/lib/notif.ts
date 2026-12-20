@@ -16,6 +16,11 @@
 export type NotifDump = {
   dkey?: string
   app?: string; pkg?: string; at?: number; seen?: number; count?: number
+  /** A standing ticker (1.4.294, Oscar's verdict): a foreground
+   *  service's notice or a player refreshing itself. Registered,
+   *  never read, never listed as a chat — its count counts
+   *  refreshes, not messages. */
+  ongoing?: boolean
   title?: string; convTitle?: string; text?: string; bigText?: string
   subText?: string; infoText?: string; tag?: string; groupKey?: string
   shortcut?: string; channel?: string; category?: string; intentPkg?: string

@@ -299,7 +299,7 @@ export function SettingsPage() {
   const notifStreams = useMemo(() => {
     const keys = streamKeysFor(notifDumps)
     const byKey = new Map<string, NotifDump>()
-    for (const d of notifDumps) { const k = keys.get(d.dkey ?? `${d.pkg ?? ''}|${d.at ?? 0}`) ?? streamKey(d); if (!byKey.has(k)) byKey.set(k, d) }
+    for (const d of notifDumps) { if (d.ongoing) continue; const k = keys.get(d.dkey ?? `${d.pkg ?? ''}|${d.at ?? 0}`) ?? streamKey(d); if (!byKey.has(k)) byKey.set(k, d) }
     return [...byKey.entries()].map(([key, d]) => ({ key, d, name: streamName(d, st.notifStreamNames, key) }))
   }, [notifDumps, st.notifStreamNames])
   const [pron, setPron] = useState<PronEntry[]>(() => pronEntries())
@@ -721,7 +721,7 @@ export function SettingsPage() {
           <div className="list-row" key={c.pkg}>
             <div className="grow">
               <div className="t">{c.app || c.pkg}</div>
-              <div className="d">{c.at ? new Date(c.at).toLocaleTimeString() : ''}{(c.count ?? 1) > 1 ? ` · ×${c.count}` : ''}</div>
+              <div className="d">{c.at ? new Date(c.at).toLocaleTimeString() : ''}</div>
             </div>
             <Switch label={c.app || c.pkg} on={st.notifApps.includes(c.pkg)} onChange={(v) => settings.set({ notifApps: v ? [...st.notifApps, c.pkg] : st.notifApps.filter((p) => p !== c.pkg) })} />
           </div>
@@ -778,12 +778,12 @@ export function SettingsPage() {
           return (
             <div className="notif-dump" key={dkey}>
               <button type="button" className="notif-dump-h" aria-expanded={open} onClick={() => setNotifOpen((s) => ({ ...s, [dkey]: !open }))}>
-                <span className="grow t">{dm.app || dm.pkg} · {dm.at ? new Date(dm.at).toLocaleTimeString() : ''}{(dm.count ?? 1) > 1 ? ` · ×${dm.count}` : ''}</span>
+                <span className="grow t">{dm.app || dm.pkg} · {dm.at ? new Date(dm.at).toLocaleTimeString() : ''}</span>
                 {open ? <ChevronDown size={17} /> : <ChevronRight size={17} />}
               </button>
               {open && (
                 <div className="notif-dump-b">
-                  {([['title', dm.title], ['convTitle', dm.convTitle], ['text', dm.text], ['bigText', dm.bigText], ['subText', dm.subText], ['infoText', dm.infoText], ['tag', dm.tag], ['groupKey', dm.groupKey], ['shortcutId', dm.shortcut], ['channelId', dm.channel], ['category', dm.category], ['intentPkg', dm.intentPkg]] as [string, string | undefined][]).filter(([, v]) => !!v).map(([k, v]) => (
+                  {([['title', dm.title], ['convTitle', dm.convTitle], ['text', dm.text], ['bigText', dm.bigText], ['subText', dm.subText], ['infoText', dm.infoText], ['tag', dm.tag], ['groupKey', dm.groupKey], ['shortcutId', dm.shortcut], ['channelId', dm.channel], ['category', dm.category], ['intentPkg', dm.intentPkg], ['ongoing', dm.ongoing ? 'yes' : undefined], ['updates', dm.count != null ? String(dm.count) : undefined]] as [string, string | undefined][]).filter(([, v]) => !!v).map(([k, v]) => (
                     <div className="d mono" key={k} style={{ wordBreak: 'break-word' }}>{k}: {v}</div>
                   ))}
                   {(dm.messages ?? []).map((m, j) => (
