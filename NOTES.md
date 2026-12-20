@@ -1,3 +1,37 @@
+1.4.297 — No redundancy, and the register gets its own room (Oscar,
+2026-12-20 14:38, on his photo of the live 296 Settings card). Two
+orders, both about the card carrying lists that belong behind
+doors:
+
+(1) NO REDUNDANCY. The card showed the chats outside the picker —
+the «Chats» header and the Muse and WhatsApp stream rows with
+their switches, under the «Elegir aplicaciones» row that already
+opens the page where apps are turned on and off. His word: «No
+tengo por qué verlas afuera». The stream rows LEAVE the card and
+take their place inside the picker page, under the census list,
+with their header and their line («Toca un nombre para
+cambiarlo…») and their whole behaviour — tap to rename, switch
+to read or hold. Nothing is lost; it lives behind the door he
+already uses. The card keeps the door and its count, nothing
+more.
+
+(2) THE REGISTER GETS ITS OWN COMPARTMENT. The recorded dumps
+stood in the card as an open list — two Muse cards, a WhatsApp
+card, and the list only grows («colas interminables de
+notificaciones de Muse o WhatsApp»). They move into their own
+page, the «Registro», opened from a row in the card that wears
+the count («{n} anotadas» / «Nada anotado todavía»). Inside:
+the same folding dump cards as 292 built them, and «Borrar la
+lista» at the foot. The card no longer grows with the register;
+it holds two doors (applications, register) and the switches,
+and stops there.
+
+Texts: 'Notification register' / «Registro de notificaciones»;
+'{n} recorded' / «{n} anotadas»; 'Nothing recorded yet' / «Nada
+anotado todavía». The old empty-register sentence leaves with
+its row. Web-only wave: no shell change, no APK — the page
+reaches his phone by the ordinary refresh.
+
 1.4.296 — The whole message, and the line becomes the player's queue (Oscar)
 
 Origin: Oscar's seven photos of the live ear (2026-12-20 14:05 EST) and his verdict in two parts. First, the readings are cut: «El problema más grande es que no lee todo el mensaje. Prácticamente solo lee de 5 a 6 segundos del mensaje que entra.» And a voice note from Alvin «se queda en silencio, no dice que una nota de voz ha sido enviada. El texto tampoco se ve en el reproductor, es como si no existiera.» Second, his correction of what the line IS: the queue he means is the player's track queue — the copy queue — adapted to notifications, so each notification stands as a track he can step forward and back through; the register's internal order, which no player shows, was never it. «Primero hay que ver qué está pasando con las notificaciones, que no se reproducen completas como deberían» — completeness first, then the queue.
