@@ -8,7 +8,7 @@ import { bubbleSupported, bubbleNativeState, setBubble, openBubblePermission, ty
 import { keep } from '../engine/keep.ts'
 import { engine, ensureModel, deleteModel, storageEstimate, POCKET_SIZE_MB, PHONON_SIZE_MB, modelCacheBytes } from '../engine/engine.ts'
 import { formatBytes } from '../lib/audio.ts'
-import { Range, Seg, Switch, toast, confirmDelete, useMediaQuery } from '../components/ui.tsx'
+import { Range, Seg, Switch, toast, confirmAsk, confirmDelete, useMediaQuery } from '../components/ui.tsx'
 import { endSession } from '../player/listen.ts'
 import { PresentationsCard } from '../lib/presentation/presentation-index.tsx'
 import { PresentationSearch } from '../lib/presentation-search.tsx'
@@ -661,8 +661,28 @@ export function SettingsPage() {
             <div className="t">{t('Listen to notifications')}</div>
             <div className="d">{t('On: Logos records what each arriving notification carries, in the list below. Nothing is read aloud yet, and nothing leaves the phone.')}</div>
           </div>
-          <Switch label={t('Listen to notifications')} on={st.notifListen} onChange={(v) => settings.set({ notifListen: v })} />
+          <Switch label={t('Listen to notifications')} on={st.notifListen} onChange={async (v) => {
+            // Oscar's amendment and corrections (2026-12-20):
+            // switching the listening ON asks once, in a confirmation
+            // window, whether the playback line goes on with it —
+            // the notifications' own register line, never the
+            // player's Copy queue. The answer is saved with the
+            // listening itself; Cancel in the window counts as a no
+            // to the line, never as a no to the listening.
+            if (!v) { settings.set({ notifListen: false }); return }
+            const play = await confirmAsk(t('Also turn on the playback line?'), t('With the playback line on, notifications are kept in their own register and play by themselves, in order: each one is announced first, and a reading already going pauses and then resumes. Without it, each notification is read as it arrives, one by one, with no line.'), t('Turn it on'))
+            settings.set({ notifListen: true, notifLine: play })
+          }} />
         </div>
+        {st.notifListen && (
+          <div className="list-row">
+            <div className="grow">
+              <div className="t">{t('Playback line')}</div>
+              <div className="d">{t('On: notifications wait in their own register and play in order. Off: each one is read as it arrives.')}</div>
+            </div>
+            <Switch label={t('Playback line')} on={st.notifLine} onChange={(v) => settings.set({ notifLine: v })} />
+          </div>
+        )}
         {IN_APP && notifGranted === false && (
           <div className="list-row">
             <div className="grow">

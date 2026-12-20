@@ -999,6 +999,7 @@ class MainActivity : Activity() {
                 if (j.has("df") || j.has("da") || j.has("ds")) BubbleService.setDockLook(this@MainActivity, j.optInt("df", 0) == 1, j.optInt("da", 40), j.optInt("ds", 50))
                 if (j.has("sp") || j.has("hp")) BubbleService.setBehavior(this@MainActivity, j.optInt("sp", 0) == 1, j.optInt("hp", 0) == 1)
                 if (j.has("nl")) NotifStore.setEnabled(this@MainActivity, j.optInt("nl", 0) == 1)
+                if (j.has("np")) NotifStore.setLine(this@MainActivity, j.optInt("np", 0) == 1)
                 if (j.has("jb") || j.has("jf")) BubbleService.setJump(this@MainActivity, j.optInt("jb", 15), j.optInt("jf", 30))
                 if (j.has("th")) BubbleService.setTheme(this@MainActivity, j.optString("th", "dark"))
             }

@@ -41,6 +41,21 @@ object NotifStore {
         c.getSharedPreferences("bubble", Context.MODE_PRIVATE).edit().putBoolean("notif_listen", on).apply()
     }
 
+    /** The playback line (Oscar's amendment and corrections,
+     *  2026-12-20): asked once when the listening is switched on,
+     *  saved, and changeable in Settings. ON = arriving
+     *  notifications are kept in their own register and play by
+     *  themselves, in order. OFF = each is read as it arrives, one
+     *  by one, with no line. The player's Copy queue never receives
+     *  them. The reading wave reads this flag; the probe only
+     *  records the choice. */
+    fun line(c: Context): Boolean =
+        c.getSharedPreferences("bubble", Context.MODE_PRIVATE).getBoolean("notif_line", false)
+
+    fun setLine(c: Context, on: Boolean) {
+        c.getSharedPreferences("bubble", Context.MODE_PRIVATE).edit().putBoolean("notif_line", on).apply()
+    }
+
     /** Has Android granted this app notification access? The grant is
      *  the system's, given once in the system's own settings; its list
      *  of enabled listeners is a secure setting naming each granted

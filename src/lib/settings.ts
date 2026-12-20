@@ -81,6 +81,15 @@ export type Settings = {
    *  access stands granted; this switch is Logos's side of the
    *  door. OFF = nothing is recorded. */
   notifListen: boolean
+  /** The ear's playback line (Oscar's amendment and corrections,
+   *  2026-12-20): asked once in a confirmation window when the
+   *  listening is switched on, saved here, and changeable in
+   *  Settings without switching the listening off. ON = arriving
+   *  notifications are kept in their OWN register and play by
+   *  themselves, in order, each announced first. OFF = each is
+   *  read as it arrives, one by one, with no line. The player's
+   *  Copy queue is a different list and never receives them. */
+  notifLine: boolean
   /** The bubble's size: 's' | 'm' | 'l'. */
   bubbleSize: string
   highlight: boolean
@@ -131,6 +140,7 @@ const DEFAULTS: Settings = {
   bubbleSeparateTaps: false,
   bubbleHideWhilePlaying: false,
   notifListen: false,
+  notifLine: false,
   bubbleSize: 'm',
   highlight: true,
   wordLeadMs: 90,
@@ -209,7 +219,7 @@ function load(): Settings {
     if (!['en', 'es', 'auto'].includes(out.langMode)) out.langMode = DEFAULTS.langMode
     if (!['mp3', 'wav'].includes(out.format)) out.format = DEFAULTS.format
     if (!['s', 'm', 'l'].includes(out.bubbleSize)) out.bubbleSize = DEFAULTS.bubbleSize
-    for (const k of ['autoDownload', 'deviceFallback', 'bubbleOn', 'bubbleAuto', 'copyQueue', 'queueAnnounce', 'queueNewestFirst', 'bubbleText', 'highlight', 'dockFade', 'bubbleSeparateTaps', 'bubbleHideWhilePlaying', 'notifListen'] as const) {
+    for (const k of ['autoDownload', 'deviceFallback', 'bubbleOn', 'bubbleAuto', 'copyQueue', 'queueAnnounce', 'queueNewestFirst', 'bubbleText', 'highlight', 'dockFade', 'bubbleSeparateTaps', 'bubbleHideWhilePlaying', 'notifListen', 'notifLine'] as const) {
       if (typeof out[k] !== 'boolean') out[k] = DEFAULTS[k]
     }
     for (const k of ['listenSpeed', 'exportSpeed', 'sentencePauseMs', 'bubbleAlpha', 'panelAlpha', 'dockAlpha', 'dockShow', 'wordLeadMs', 'readerScale', 'jumpBackSec', 'jumpFwdSec'] as const) {
