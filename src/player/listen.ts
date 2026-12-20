@@ -3,7 +3,9 @@
 // Media Session controls, and a device-voice bridge while the neural voice downloads.
 import { createStore } from '../lib/store.ts'
 import { settings, loadLastText } from '../lib/settings.ts'
-import { segmentText, speakable, estimateSeconds, pauseAfter, detectLang, type Segment } from '../lib/text.ts'
+import { segmentText, speakable, estimateSeconds, pauseAfter, detectLang, applyReadSkips, type Segment } from '../lib/text.ts'
+import { feedAutoSpeed, freshAutoSpeed, countWords, type AutoSpeedState } from '../lib/autospeed.ts'
+import { toast } from '../components/ui.tsx'
 import { voiceById, type Lang } from '../lib/voices.ts'
 import { encodeWav, envelope, silence, trimSilence, concat, applyGain, levelGain } from '../lib/audio.ts'
 import { engine, ensureModel, synthesize, promote } from '../engine/engine.ts'
@@ -427,7 +429,11 @@ export function loadText(text: string, opts?: { keepShellVoice?: boolean }) {
   resetCache()
   session++
   seekFracFor = -1
-  const segments = segmentText(text, settings.get().langMode)
+  // Skip while reading (1.4.301): the segments the voice will speak
+  // step over the asides and links his switches name; the text
+  // itself (s.text, the book, the draft) stays whole.
+  const segments = segmentText(text, settings.get().langMode).map((seg) => ({ ...seg, text: applyReadSkips(seg.text, settings.get()) }))
+  autoState = freshAutoSpeed()
   listen.set({
     active: segments.length > 0, text, segments, voices: segments.map((seg) => voiceFor(sentenceLang(seg, settings.get().langMode))),
     current: 0, playing: false, buffering: false, mode: null, rendered: segments.map(() => false), error: null, finished: false, cushion: null, seekFrac: 0,
@@ -812,8 +818,31 @@ async function keepAwake(): Promise<{ release(): Promise<void> } | null> {
   } catch { return null }
 }
 
+// ── Speed training (1.4.301) ──
+// The counter of words truly heard; its steps land through setRate
+// on the one ladder, never past the cap he set. Fed from the three
+// doors a sentence truly ends at: advance() (neural and browser
+// device, the last sentence included — finish() is its own step)
+// and applyNativePos (the shell's voice reporting its advances).
+let autoState: AutoSpeedState = freshAutoSpeed()
+
+function noteSentenceHeard(segText: string) {
+  const st = settings.get()
+  if (!st.autoSpeed) return
+  const r = feedAutoSpeed(autoState, countWords(segText), { on: true, every: st.autoSpeedEvery, max: st.autoSpeedMax, cur: st.listenSpeed })
+  autoState = r.state
+  for (let i = 0; i < r.steps; i++) {
+    const cur = settings.get().listenSpeed
+    const nxt = RATE_STEPS.find((v) => v > cur + 0.001)
+    if (nxt === undefined || nxt > st.autoSpeedMax + 0.001) break
+    setRate(nxt)
+  }
+  if (r.cappedNow) toast(t('You have reached your maximum speed'))
+}
+
 function advance() {
   const s = listen.get()
+  if (s.segments[s.current]) noteSentenceHeard(s.segments[s.current].text)
   const nxt = s.current + 1
   if (nxt >= s.segments.length) { finish(); return }
   if (s.mode === 'device' && !(neuralUsable() && cache.has(nxt))) { void playDevice(nxt); return }
@@ -821,6 +850,7 @@ function advance() {
 }
 
 function finish() {
+  // The last sentence was already counted by advance(), its only caller.
   listen.set({ playing: false, finished: true, buffering: false })
   updateMediaSession()
 }
@@ -1033,6 +1063,9 @@ export function applyNativePos(pos: { idx?: number; total?: number; playing?: bo
   idx = Math.max(0, Math.min(n - 1, idx))
   const patch: Partial<ListenState> = {}
   if (idx !== s.current) {
+    // A native advance past sentences counts the ones it passed as
+    // heard, for the speed training (1.4.301) — forward steps only.
+    if (idx > s.current) for (let k = s.current; k < idx; k++) if (s.segments[k]) noteSentenceHeard(s.segments[k].text)
     patch.current = idx
     // A native advance moves the playhead off any sentence a
     // recorded fraction belonged to: the fraction dies with the

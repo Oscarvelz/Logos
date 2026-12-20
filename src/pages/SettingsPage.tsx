@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { exportBackup, importBackup, BackupImportError } from '../lib/backup.ts'
-import { Bell, Check, ChevronDown, ChevronLeft, ChevronRight, Cpu, Download, GraduationCap, HardDrive, Languages, ListOrdered, Loader2, Mic, Palette, PictureInPicture2, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { Bell, Check, ChevronDown, ChevronLeft, ChevronRight, Cpu, Download, GraduationCap, HardDrive, History, Languages, ListOrdered, Loader2, Mic, Palette, PictureInPicture2, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { formatDuration } from '../lib/text.ts'
+import { statsDays, summarizeStats } from '../lib/listen-stats.ts'
 import { t } from '../lib/i18n.ts'
 import { useStore } from '../lib/store.ts'
 import { settings, applyTheme, READER_SCALES, stepReaderScale, type Theme, type LegacyTheme } from '../lib/settings.ts'
@@ -16,7 +18,7 @@ import { PresentationSearch } from '../lib/presentation-search.tsx'
 import { launchPresentation } from '../lib/presentation-host.tsx'
 import { pronEntries, savePronEntries, type PronEntry } from '../lib/pronounce.ts'
 
-const VERSION = '1.4.300'
+const VERSION = '1.4.301'
 
 /** Running inside the Logos Android app (its WebView has no browser voices, and its storage is the app's own). */
 const IN_APP = /LogosAndroid/.test(navigator.userAgent)
@@ -232,6 +234,7 @@ function SettingsSearch({ onLand }: { onLand?: (anchor: string) => void }) {
 
 export function SettingsPage() {
   const st = useStore(settings)
+  const stats = summarizeStats(statsDays(), new Date())
   const e = useStore(engine)
   const [usage, setUsage] = useState<{ quota: number; usage: number } | null>(null)
   const [persisted, setPersisted] = useState<boolean | null>(null)
@@ -515,6 +518,51 @@ export function SettingsPage() {
           <div className="row between"><div className="t">{t('Listening speed')}</div><span className="mono muted">{st.listenSpeed.toFixed(2)}×</span></div>
           <Range guarded label={t('Listening speed')} min={0.5} max={2.5} step={0.05} value={st.listenSpeed} onChange={(v) => settings.set({ listenSpeed: v })} />
         </div>
+        <div className="list-row" data-present="set-mix-audio">
+          <div className="grow"><div className="t">{t('Mix with other audio')}</div><div className="d">{t('On: your music and other apps keep sounding while Logos reads; nothing pauses for the other.')}</div></div>
+          <Switch label={t('Mix with other audio')} on={st.mixAudio} onChange={(v) => settings.set({ mixAudio: v })} />
+        </div>
+        <div className="list-row" data-present="set-auto-speed">
+          <div className="grow"><div className="t">{t('Raise the speed on its own')}</div><div className="d">{t('On: the rate climbs one step every so many words you hear, up to your cap.')}</div></div>
+          <Switch label={t('Raise the speed on its own')} on={st.autoSpeed} onChange={(v) => settings.set({ autoSpeed: v })} />
+        </div>
+        {st.autoSpeed && <>
+          <div className="list-row" data-present="set-auto-speed-every">
+            <div className="grow"><div className="t">{t('Climb every')}</div></div>
+            <div className="row" style={{ gap: 6 }}>
+              <button className="btn sm ghost" aria-label={t('Fewer words')} disabled={st.autoSpeedEvery <= 200} onClick={() => settings.set({ autoSpeedEvery: st.autoSpeedEvery > 500 ? 500 : 200 })}>−</button>
+              <span className="mono muted" style={{ minWidth: 86, textAlign: 'center' }}>{t('{n} words', { n: st.autoSpeedEvery })}</span>
+              <button className="btn sm ghost" aria-label={t('More words')} disabled={st.autoSpeedEvery >= 1000} onClick={() => settings.set({ autoSpeedEvery: st.autoSpeedEvery < 500 ? 500 : 1000 })}>+</button>
+            </div>
+          </div>
+          <div className="list-row" data-present="set-auto-speed-max">
+            <div className="grow"><div className="t">{t('Climb up to')}</div></div>
+            <div className="row" style={{ gap: 6 }}>
+              <button className="btn sm ghost" aria-label={t('Lower cap')} disabled={st.autoSpeedMax <= 1.25} onClick={() => settings.set({ autoSpeedMax: [1.25, 1.5, 1.75, 2, 2.5].filter((v) => v < st.autoSpeedMax - 0.001).pop() ?? 1.25 })}>−</button>
+              <span className="mono muted" style={{ minWidth: 86, textAlign: 'center' }}>{st.autoSpeedMax.toFixed(2)}×</span>
+              <button className="btn sm ghost" aria-label={t('Higher cap')} disabled={st.autoSpeedMax >= 2.5} onClick={() => settings.set({ autoSpeedMax: [1.25, 1.5, 1.75, 2, 2.5].find((v) => v > st.autoSpeedMax + 0.001) ?? 2.5 })}>+</button>
+            </div>
+          </div>
+        </>}
+        <div className="list-row" data-present="set-skip-head">
+          <div className="grow"><div className="t">{t('Skip while reading')}</div><div className="d">{t('The voice steps over what you switch on; the text stays whole.')}</div></div>
+        </div>
+        <div className="list-row" data-present="set-skip-parens">
+          <div className="grow"><div className="t">{t('Parentheses ( … )')}</div></div>
+          <Switch label={t('Parentheses')} on={st.skipParens} onChange={(v) => settings.set({ skipParens: v })} />
+        </div>
+        <div className="list-row" data-present="set-skip-brackets">
+          <div className="grow"><div className="t">{t('Brackets [ … ]')}</div></div>
+          <Switch label={t('Brackets')} on={st.skipBrackets} onChange={(v) => settings.set({ skipBrackets: v })} />
+        </div>
+        <div className="list-row" data-present="set-skip-braces">
+          <div className="grow"><div className="t">{t('Braces { … }')}</div></div>
+          <Switch label={t('Braces')} on={st.skipBraces} onChange={(v) => settings.set({ skipBraces: v })} />
+        </div>
+        <div className="list-row" data-present="set-skip-links">
+          <div className="grow"><div className="t">{t('Links')}</div><div className="d">{t('On: links are left out entirely, not even named.')}</div></div>
+          <Switch label={t('Links')} on={st.skipLinks} onChange={(v) => settings.set({ skipLinks: v })} />
+        </div>
         <div className="list-row col" data-present="set-sentence-pause">
           <div className="row between"><div className="t">{t('Pause between sentences')}</div><span className="mono muted">{st.sentencePauseMs} ms</span></div>
           <Range guarded label={t('Pause between sentences')} min={0} max={800} step={20} value={st.sentencePauseMs} onChange={(v) => settings.set({ sentencePauseMs: v })} />
@@ -550,6 +598,18 @@ export function SettingsPage() {
             <button className="btn sm ghost" data-present="set-word-timing-plus" aria-label={t('Highlight earlier')} onClick={() => settings.set({ wordLeadMs: Math.min(450, st.wordLeadMs + 30) })}>+</button>
           </div>
         </div>
+      </div>
+      </SetCard>
+      </section>
+      <section className="set-group">
+      <SetCard present="set-listen-record" icon={<History size={19} />} title={t('Your listening')} sub={t('Time truly listened, and readings finished — on this phone only.')}>
+      <div className="list">
+        {stats.any ? <>
+          <div className="list-row"><div className="grow"><div className="t">{t('Today')}</div></div><span className="mono muted">{formatDuration(stats.todaySecs)}</span></div>
+          <div className="list-row"><div className="grow"><div className="t">{t('This month')}</div></div><span className="mono muted">{formatDuration(stats.monthSecs)}</span></div>
+          <div className="list-row"><div className="grow"><div className="t">{t('Finished this month')}</div></div><span className="mono muted">{stats.monthDone}</span></div>
+          {stats.vsLastMonth !== null && <div className="list-row"><div className="grow"><div className="d">{stats.vsLastMonth >= 0 ? t('You are listening {x}% more than last month.', { x: stats.vsLastMonth }) : t('You are listening {x}% less than last month.', { x: -stats.vsLastMonth })}</div></div></div>}
+        </> : <div className="list-row"><div className="grow"><div className="d">{t('Nothing recorded yet. What you read from today starts the count.')}</div></div></div>}
       </div>
       </SetCard>
       </section>

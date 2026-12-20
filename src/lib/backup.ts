@@ -235,7 +235,7 @@ export async function exportBackup(): Promise<ExportReport> {
 const SETTINGS_KNOWN_KEYS = new Set([
   'theme', 'lastLegacy', 'uiLang', 'langMode', 'format',
   'autoDownload', 'deviceFallback', 'bubbleOn', 'bubbleAuto', 'bubbleText', 'highlight',
-  'listenSpeed', 'exportSpeed', 'sentencePauseMs', 'bubbleAlpha', 'panelAlpha', 'wordLeadMs', 'readerScale', 'jumpBackSec', 'jumpFwdSec',
+  'listenSpeed', 'exportSpeed', 'sentencePauseMs', 'bubbleAlpha', 'panelAlpha', 'wordLeadMs', 'readerScale', 'jumpBackSec', 'jumpFwdSec', 'autoSpeedEvery', 'autoSpeedMax',
   'bubbleSize', 'voiceOverride', 'favorites', 'defaultVoice',
   'notifApps', 'notifStreamNames', 'notifMutedStreams',
 ])

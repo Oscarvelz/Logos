@@ -1,3 +1,151 @@
+1.4.301 — THE STUDY'S GOLD, AND THE SWITCHES HE ADDED
+(Oscar, 2026-12-20: «Construye las 2 piezas de oro, pero no
+pierdas la versión actual» — the 1.4.300 fallback stands in
+workspace/backups/logos-1.4.300-fallback, dist whole + the 299
+APK; then «Suma solo la mezcla de audio»; then «Suma los
+interruptores para mejorar la lectura. Asegúrate de que aplicas
+la ley de envoltorio, de forma que todo esto se guarde en ajuste
+sin usar mucho espacio y sencillo.»)
+
+FOUR DEEDS, ONE CARD'S WORTH OF SPACE
+Everything new lives in Settings, in the Playback card of the
+Listening cluster and one small card after it — compact rows,
+one-line helps, no new page, no new territory (his space order,
+and the wrap law's density rule):
+
+1. SPEED TRAINING (the study's gold). «Raise the speed on its
+   own»: every autoSpeedEvery words truly heard (200/500/1000,
+   a stepper), the rate climbs one ladder step, up to the cap
+   he sets (1.25–2.5×, a stepper); at the cap, one toast —
+   «You have reached your maximum speed». The counter is a pure
+   module (lib/autospeed.ts) fed from the three doors a sentence
+   truly ends at: advance(), and applyNativePos for the shell's
+   own voice; steps land through setRate on the one ladder.
+2. THE LISTENING RECORD (the study's lesser gold). lib/listen-
+   stats.ts counts a second only while a reading is sounding
+   and a finish when a session ends, by day, on this phone only
+   (logos.listenStats.v1). The «Your listening» card shows
+   Today, This month, Finished this month, and the comparison
+   against last month when both months honestly have data.
+   Copies and notification tracks are not readings and never
+   enter the record.
+3. MIX WITH OTHER AUDIO. A switch: while it stands on, the
+   shell makes NO audio-focus claim at all — the reading never
+   pauses his music, and other apps' audio never pauses the
+   reading. PlaybackService.claimFocus stands down under the
+   flag, setMix drops a held claim the moment the switch flips
+   on under a sounding card (and reclaims it on flip-off while
+   playing), and the flag persists in the bubble prefs so a
+   service born before the page wakes already knows. The page
+   pushes it in the look (mx, named in the dedupe key, law 269).
+   Default off: today's behaviour is the default truth.
+4. SKIP WHILE READING (his switches, Speechify's classes cut
+   to what Logos can honestly keep). Four switches — Parentheses,
+   Brackets, Braces, Links — one head row: «The voice steps over
+   what you switch on; the text stays whole.» The transform
+   (text.ts applyReadSkips) is a depth-counting scanner: nested
+   asides fall together, an unclosed bracket keeps its text,
+   and it is applied where a reading's segments are born
+   (loadText), so the neural, device and queue roads all honour
+   it while the book, the draft and the screen keep every word.
+   Links off are named («enlace») by speakable as before; on,
+   they are left out entirely. The classes Speechify lists that
+   Logos cannot honestly separate at read time (tables, formulas,
+   footnotes as classes) got NO switch — no false promises.
+
+Settings ride the load sanitizer and the backup's clamp table
+(autoSpeedEvery 100–5000, autoSpeedMax 0.75–2.5); the booleans
+ride the backup's verbatim road like copyQueue before them.
+
+GATES
+tsc clean. New suites: readskip301 10/10, autospeed301 8/8,
+listenstats301 9/9. Full battery 65/68 (only the three known
+non-runnable), presentation suites 129/129, fence0 exit 0,
+anchor fence GREEN. Bench SCENARIO OK: the deeds stand after a
+reload on seeded dirty data (switches on where seeded, 500 on
+the stepper, the record reading 12:34 today, 37:34 the month,
+3 finished, with its comparison line), photographed open.
+
+THE BOUND
+The mix is shell behaviour: CI compiles the Kotlin and Oscar's
+phone judges the sound — no bench on this box can hear two apps
+at once. The trainer counts sentences the page's session ends;
+a reading handed wholly to the shell is counted by its reported
+advances, the same channel its progress already rides.
+
+1.4.301 — THE STUDY'S GOLD, AND THE SWITCHES HE ADDED
+(Oscar, 2026-12-20: «Construye las 2 piezas de oro, pero no
+pierdas la versión actual» — the 1.4.300 fallback stands in
+workspace/backups/logos-1.4.300-fallback, dist whole + the 299
+APK; then «Suma solo la mezcla de audio»; then «Suma los
+interruptores para mejorar la lectura. Asegúrate de que aplicas
+la ley de envoltorio, de forma que todo esto se guarde en ajuste
+sin usar mucho espacio y sencillo.»)
+
+FOUR DEEDS, ONE CARD'S WORTH OF SPACE
+Everything new lives in Settings, in the Playback card of the
+Listening cluster and one small card after it — compact rows,
+one-line helps, no new page, no new territory (his space order,
+and the wrap law's density rule):
+
+1. SPEED TRAINING (the study's gold). «Raise the speed on its
+   own»: every autoSpeedEvery words truly heard (200/500/1000,
+   a stepper), the rate climbs one ladder step, up to the cap
+   he sets (1.25–2.5×, a stepper); at the cap, one toast —
+   «You have reached your maximum speed». The counter is a pure
+   module (lib/autospeed.ts) fed from the three doors a sentence
+   truly ends at: advance(), and applyNativePos for the shell's
+   own voice; steps land through setRate on the one ladder.
+2. THE LISTENING RECORD (the study's lesser gold). lib/listen-
+   stats.ts counts a second only while a reading is sounding
+   and a finish when a session ends, by day, on this phone only
+   (logos.listenStats.v1). The «Your listening» card shows
+   Today, This month, Finished this month, and the comparison
+   against last month when both months honestly have data.
+   Copies and notification tracks are not readings and never
+   enter the record.
+3. MIX WITH OTHER AUDIO. A switch: while it stands on, the
+   shell makes NO audio-focus claim at all — the reading never
+   pauses his music, and other apps' audio never pauses the
+   reading. PlaybackService.claimFocus stands down under the
+   flag, setMix drops a held claim the moment the switch flips
+   on under a sounding card (and reclaims it on flip-off while
+   playing), and the flag persists in the bubble prefs so a
+   service born before the page wakes already knows. The page
+   pushes it in the look (mx, named in the dedupe key, law 269).
+   Default off: today's behaviour is the default truth.
+4. SKIP WHILE READING (his switches, Speechify's classes cut
+   to what Logos can honestly keep). Four switches — Parentheses,
+   Brackets, Braces, Links — one head row: «The voice steps over
+   what you switch on; the text stays whole.» The transform
+   (text.ts applyReadSkips) is a depth-counting scanner: nested
+   asides fall together, an unclosed bracket keeps its text,
+   and it is applied where a reading's segments are born
+   (loadText), so the neural, device and queue roads all honour
+   it while the book, the draft and the screen keep every word.
+   Links off are named («enlace») by speakable as before; on,
+   they are left out entirely. The classes Speechify lists that
+   Logos cannot honestly separate at read time (tables, formulas,
+   footnotes as classes) got NO switch — no false promises.
+
+Settings ride the load sanitizer and the backup's clamp table
+(autoSpeedEvery 100–5000, autoSpeedMax 0.75–2.5); the booleans
+ride the backup's verbatim road like copyQueue before them.
+
+GATES
+tsc clean. New suites: readskip301 10/10, autospeed301 8/8,
+listenstats301 9/9. Bench: the deeds stand after a reload on
+seeded dirty data (switches on where seeded, 500 on the stepper,
+the record reading 12:34 today, 37:34 the month, with its
+comparison line), photographed.
+
+THE BOUND
+The mix is shell behaviour: CI compiles the Kotlin and Oscar's
+phone judges the sound — no bench on this box can hear two apps
+at once. The trainer counts sentences the page's session ends;
+a reading handed wholly to the shell is counted by its reported
+advances, the same channel its progress already rides.
+
 1.4.300 — ONE «LISTO» PER SURFACE, AND THE PILL AT ITS PROPER SIZE
 (Oscar, 2026-12-20, his crop of the Listen head: «Hay dos
 palabras que dicen 'listo' aquí. También, neuronal, está muy

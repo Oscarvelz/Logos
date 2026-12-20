@@ -80,6 +80,22 @@ export type Settings = {
    *  on). The ear hears only while Android's own notification
    *  access stands granted; this switch is Logos's side of the
    *  door. OFF = nothing is recorded. */
+  /** Speed training (Oscar, 1.4.301, from the Speechify study's one
+   *  gold mechanism): ON = the rate climbs one ladder step every
+   *  autoSpeedEvery words actually heard, up to autoSpeedMax. */
+  autoSpeed: boolean
+  autoSpeedEvery: number
+  autoSpeedMax: number
+  /** Mix with other audio (Oscar, 1.4.301): ON = Logos does not
+   *  claim the audio for itself, so music and other apps keep
+   *  sounding under the reading and nothing pauses for the other. */
+  mixAudio: boolean
+  /** Skip while reading (Oscar, 1.4.301): the voice steps over
+   *  bracketed asides and links; the text itself stays whole. */
+  skipParens: boolean
+  skipBrackets: boolean
+  skipBraces: boolean
+  skipLinks: boolean
   notifListen: boolean
   /** The ear's playback line (Oscar's amendment and corrections,
    *  2026-12-20): asked once in a confirmation window when the
@@ -154,6 +170,14 @@ const DEFAULTS: Settings = {
   dockShow: 50,
   bubbleSeparateTaps: false,
   bubbleHideWhilePlaying: false,
+  autoSpeed: false,
+  autoSpeedEvery: 500,
+  autoSpeedMax: 2,
+  mixAudio: false,
+  skipParens: false,
+  skipBrackets: false,
+  skipBraces: false,
+  skipLinks: false,
   notifListen: false,
   notifLine: false,
   notifApps: [],
@@ -190,6 +214,8 @@ export function stepReaderScale(current: number, dir: 1 | -1): number {
  *  the only values its stepper can stand on. */
 const NUMERIC_ENVELOPE: Partial<Record<keyof Settings, readonly [number, number]>> = {
   listenSpeed: [0.5, 2.5],
+  autoSpeedEvery: [100, 5000],
+  autoSpeedMax: [0.75, 2.5],
   exportSpeed: [0.6, 1.6],
   sentencePauseMs: [0, 800],
   bubbleAlpha: [0, 100],
@@ -237,10 +263,10 @@ function load(): Settings {
     if (!['en', 'es', 'auto'].includes(out.langMode)) out.langMode = DEFAULTS.langMode
     if (!['mp3', 'wav'].includes(out.format)) out.format = DEFAULTS.format
     if (!['s', 'm', 'l'].includes(out.bubbleSize)) out.bubbleSize = DEFAULTS.bubbleSize
-    for (const k of ['autoDownload', 'deviceFallback', 'bubbleOn', 'bubbleAuto', 'copyQueue', 'queueAnnounce', 'queueNewestFirst', 'bubbleText', 'highlight', 'dockFade', 'bubbleSeparateTaps', 'bubbleHideWhilePlaying', 'notifListen', 'notifLine'] as const) {
+    for (const k of ['autoDownload', 'deviceFallback', 'bubbleOn', 'bubbleAuto', 'copyQueue', 'queueAnnounce', 'queueNewestFirst', 'bubbleText', 'highlight', 'dockFade', 'bubbleSeparateTaps', 'bubbleHideWhilePlaying', 'notifListen', 'notifLine', 'autoSpeed', 'mixAudio', 'skipParens', 'skipBrackets', 'skipBraces', 'skipLinks'] as const) {
       if (typeof out[k] !== 'boolean') out[k] = DEFAULTS[k]
     }
-    for (const k of ['listenSpeed', 'exportSpeed', 'sentencePauseMs', 'bubbleAlpha', 'panelAlpha', 'dockAlpha', 'dockShow', 'wordLeadMs', 'readerScale', 'jumpBackSec', 'jumpFwdSec'] as const) {
+    for (const k of ['listenSpeed', 'exportSpeed', 'sentencePauseMs', 'bubbleAlpha', 'panelAlpha', 'dockAlpha', 'dockShow', 'wordLeadMs', 'readerScale', 'jumpBackSec', 'jumpFwdSec', 'autoSpeedEvery', 'autoSpeedMax'] as const) {
       if (typeof out[k] !== 'number' || !Number.isFinite(out[k])) out[k] = DEFAULTS[k]
       else out[k] = clampSettingNumber(k, out[k]) // finite is not enough — inside the envelope (R2-T5-6)
     }

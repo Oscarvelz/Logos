@@ -1001,6 +1001,7 @@ class MainActivity : Activity() {
                 if (j.has("nl")) NotifStore.setEnabled(this@MainActivity, j.optInt("nl", 0) == 1)
                 if (j.has("np")) NotifStore.setLine(this@MainActivity, j.optInt("np", 0) == 1)
                 if (j.has("na")) NotifStore.setSelected(this@MainActivity, j.optString("na", "[]"))
+                if (j.has("mx")) PlaybackService.setMix(this@MainActivity, j.optInt("mx", 0) == 1)
                 if (j.has("jb") || j.has("jf")) BubbleService.setJump(this@MainActivity, j.optInt("jb", 15), j.optInt("jf", 30))
                 if (j.has("th")) BubbleService.setTheme(this@MainActivity, j.optString("th", "dark"))
             }

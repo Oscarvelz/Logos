@@ -720,6 +720,47 @@ export function spanishNumberWords(text: string): string {
     })
 }
 
+/** Skip while reading (Oscar, 1.4.301 — the auto-skip switches of the
+ *  Speechify settings, taken as a mechanism, not their AI): the voice
+ *  steps over the bracketed asides and the links the switches name,
+ *  while the text itself stays whole on the page and in the book.
+ *  Applied where a reading's segments are born (listen.ts loadText),
+ *  so every road that reads a text — neural, device, the queue —
+ *  honours the same switches, and nothing else (notifications, the
+ *  dictionary) is touched. A bracket that never closes keeps its
+ *  text: an unbalanced opener must never eat the rest of a sentence. */
+export function applyReadSkips(text: string, st: { skipParens: boolean; skipBrackets: boolean; skipBraces: boolean; skipLinks: boolean }): string {
+  if (!st.skipParens && !st.skipBrackets && !st.skipBraces && !st.skipLinks) return text
+  let out = text
+  if (st.skipLinks) out = out.replace(/https?:\/\/\S+/g, ' ')
+  const pairs: Array<[string, string, boolean]> = [
+    ['(', ')', st.skipParens],
+    ['[', ']', st.skipBrackets],
+    ['{', '}', st.skipBraces],
+  ]
+  for (const [open, close, on] of pairs) {
+    if (!on) continue
+    let res = ''
+    let i = 0
+    while (i < out.length) {
+      const at = out.indexOf(open, i)
+      if (at < 0) { res += out.slice(i); break }
+      // Find the matching close, honouring nesting of the same pair.
+      let depth = 0
+      let j = at
+      for (; j < out.length; j++) {
+        if (out[j] === open) depth++
+        else if (out[j] === close) { depth--; if (depth === 0) break }
+      }
+      if (j >= out.length) { res += out.slice(i); break } // never closed: keep the rest whole
+      res += out.slice(i, at)
+      i = j + 1
+    }
+    out = res
+  }
+  return out.replace(/\s+/g, ' ').replace(/\s+([.,;:!?…»])/g, '$1').trim()
+}
+
 export function speakable(text: string, lang?: Lang): string {
   // 1.4.57 pronunciation layer: a code the voice would spell out character by
   // character for ten seconds is named once ("code"), never read — and machine

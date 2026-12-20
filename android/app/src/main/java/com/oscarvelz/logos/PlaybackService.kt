@@ -43,6 +43,20 @@ class PlaybackService : Service() {
         /** True while this service holds a media card in the shade. */
         @Volatile var cardUp = false
 
+        /** Mix with other audio (Oscar, 1.4.301): while it stands on,
+         *  Logos makes no claim on the audio at all — its readings
+         *  never pause the music, and other apps' audio never pauses
+         *  the reading. The page pushes it through the look (mx);
+         *  persisted in the "bubble" prefs so a service born before
+         *  the page wakes already knows. */
+        @Volatile var mixAudio = false
+
+        fun setMix(c: android.content.Context, on: Boolean) {
+            mixAudio = on
+            c.getSharedPreferences("bubble", android.content.Context.MODE_PRIVATE).edit().putBoolean("mix_audio", on).apply()
+            instance?.applyMix()
+        }
+
         /** The living service (1.4.155), so the house can put the card
          *  away in-process: an intent sent to a backgrounded, dying
          *  activity can die undelivered, and a card that outlives its
@@ -239,7 +253,16 @@ class PlaybackService : Service() {
     private var focusHeld = false
     private var focusReq: AudioFocusRequest? = null
 
+    /** The mix switch moved under a standing card (1.4.301): on =
+     *  hand the claim back at once; off = take it again if a reading
+     *  is sounding. */
+    private fun applyMix() {
+        if (mixAudio) dropFocus()
+        else if (cardUp && lastPlaying) claimFocus()
+    }
+
     private fun claimFocus() {
+        if (mixAudio) return
         if (focusHeld) return
         val am = getSystemService(AudioManager::class.java) ?: return
         val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
@@ -266,6 +289,7 @@ class PlaybackService : Service() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        mixAudio = getSharedPreferences("bubble", android.content.Context.MODE_PRIVATE).getBoolean("mix_audio", false)
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CH, "Reading aloud", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
         session = MediaSession(this, "Logos").apply {
