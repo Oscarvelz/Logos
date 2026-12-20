@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { exportBackup, importBackup, BackupImportError } from '../lib/backup.ts'
-import { Check, ChevronDown, ChevronRight, Cpu, Download, GraduationCap, HardDrive, Languages, Loader2, Mic, Palette, PictureInPicture2, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { Bell, Check, ChevronDown, ChevronRight, Cpu, Download, GraduationCap, HardDrive, Languages, Loader2, Mic, Palette, PictureInPicture2, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { t } from '../lib/i18n.ts'
 import { useStore } from '../lib/store.ts'
 import { settings, applyTheme, READER_SCALES, stepReaderScale, type Theme, type LegacyTheme } from '../lib/settings.ts'
@@ -15,10 +15,28 @@ import { PresentationSearch } from '../lib/presentation-search.tsx'
 import { launchPresentation } from '../lib/presentation-host.tsx'
 import { pronEntries, savePronEntries, type PronEntry } from '../lib/pronounce.ts'
 
-const VERSION = '1.4.290'
+const VERSION = '1.4.291'
 
 /** Running inside the Logos Android app (its WebView has no browser voices, and its storage is the app's own). */
 const IN_APP = /LogosAndroid/.test(navigator.userAgent)
+
+/** The notification ear's bridge (1.4.291): the probe's dumps and the
+ *  system's grant live in the shell; the Settings card reads them
+ *  through these four doors. */
+type NotifDump = {
+  app?: string; pkg?: string; at?: number; count?: number
+  title?: string; convTitle?: string; text?: string; bigText?: string
+  subText?: string; infoText?: string; tag?: string; groupKey?: string
+  shortcut?: string; channel?: string; category?: string; intentPkg?: string
+  groupConv?: boolean; messages?: { sender?: string; text?: string }[]
+}
+type NotifDroid = {
+  bubbleNotifAccess?: () => string
+  bubbleOpenNotifAccess?: () => void
+  bubbleNotifDumps?: () => string
+  bubbleNotifClear?: () => void
+}
+const notifDroid = () => (window as unknown as { LogosAndroid?: NotifDroid }).LogosAndroid
 
 /**
  * 1.4.62: one card per topic, each with its icon — Settings used to scatter
@@ -260,6 +278,22 @@ export function SettingsPage() {
   useEffect(() => {
     if (bubbleUi !== null && bState && bState.running === bubbleUi) setBubbleUi(null)
   }, [bState, bubbleUi])
+  // The notification ear's card (1.4.291): the probe's truths live in
+  // the shell — whether Android's grant stands, and the dumps the
+  // listener recorded — so the card polls them while it stands open.
+  const [notifGranted, setNotifGranted] = useState<boolean | null>(null)
+  const [notifDumps, setNotifDumps] = useState<NotifDump[]>([])
+  useEffect(() => {
+    if (!IN_APP) return
+    const pull = () => {
+      const d = notifDroid()
+      try { if (d?.bubbleNotifAccess) setNotifGranted(JSON.parse(d.bubbleNotifAccess()).granted === true) } catch { /* ignore */ }
+      try { if (d?.bubbleNotifDumps) setNotifDumps(JSON.parse(d.bubbleNotifDumps()) as NotifDump[]) } catch { /* ignore */ }
+    }
+    pull()
+    const iv = setInterval(pull, 2500)
+    return () => clearInterval(iv)
+  }, [])
   const [pron, setPron] = useState<PronEntry[]>(() => pronEntries())
   const [pFrom, setPFrom] = useState('')
   const [pTo, setPTo] = useState('')
@@ -617,6 +651,54 @@ export function SettingsPage() {
       </div>
       {bState?.last ? <div className="muted small" data-present="set-bubble-last" style={{ marginTop: 10, padding: '0 4px' }}>{t('Last clipboard try: ')}{bState.last}</div> : null}
       {(() => { try { const j = JSON.parse(localStorage.getItem('logos.stage.journal') ?? '[]') as string[]; return j.length ? <div className="muted small" data-present="set-bubble-journal" style={{ marginTop: 6, padding: '0 4px' }}>{t('Stage moves: ')}{j.slice(-4).join(' · ')}</div> : null } catch { return null } })()}
+      </SetCard>
+      </section>
+      <section className="set-group">
+      <SetCard icon={<Bell size={19} />} title={t('Notification listening')} sub={t('First, Logos learns what each notification carries.')}>
+      <div className="list">
+        <div className="list-row">
+          <div className="grow">
+            <div className="t">{t('Listen to notifications')}</div>
+            <div className="d">{t('On: Logos records what each arriving notification carries, in the list below. Nothing is read aloud yet, and nothing leaves the phone.')}</div>
+          </div>
+          <Switch label={t('Listen to notifications')} on={st.notifListen} onChange={(v) => settings.set({ notifListen: v })} />
+        </div>
+        {IN_APP && notifGranted === false && (
+          <div className="list-row">
+            <div className="grow">
+              <div className="t">{t('Notification access')}</div>
+              <div className="d">{t('Android has not granted it yet. It is given once, in the system settings.')}</div>
+            </div>
+            <button className="btn primary" onClick={() => notifDroid()?.bubbleOpenNotifAccess?.()}>{t('Grant access')}</button>
+          </div>
+        )}
+        {IN_APP && notifGranted === true && (
+          <div className="list-row">
+            <div className="grow"><div className="d">{t('Notification access: granted.')}</div></div>
+          </div>
+        )}
+        {IN_APP && notifDumps.length === 0 && (
+          <div className="list-row">
+            <div className="grow"><div className="d">{t('Nothing recorded yet. Turn the switch on, grant access, and let a notification arrive.')}</div></div>
+          </div>
+        )}
+        {IN_APP && notifDumps.map((dm, i) => (
+          <div className="list-row col" key={`${dm.pkg}|${dm.at}|${i}`}>
+            <div className="t">{dm.app || dm.pkg} · {dm.at ? new Date(dm.at).toLocaleTimeString() : ''}{(dm.count ?? 1) > 1 ? ` · ×${dm.count}` : ''}</div>
+            {([['title', dm.title], ['convTitle', dm.convTitle], ['text', dm.text], ['bigText', dm.bigText], ['subText', dm.subText], ['infoText', dm.infoText], ['tag', dm.tag], ['groupKey', dm.groupKey], ['shortcutId', dm.shortcut], ['channelId', dm.channel], ['category', dm.category], ['intentPkg', dm.intentPkg]] as [string, string | undefined][]).filter(([, v]) => !!v).map(([k, v]) => (
+              <div className="d mono" key={k} style={{ wordBreak: 'break-word' }}>{k}: {v}</div>
+            ))}
+            {(dm.messages ?? []).map((m, j) => (
+              <div className="d mono" key={j} style={{ wordBreak: 'break-word' }}>sender: {m.sender || '—'} · {m.text}</div>
+            ))}
+          </div>
+        ))}
+        {IN_APP && notifDumps.length > 0 && (
+          <div className="list-row">
+            <button className="btn ghost" onClick={() => { notifDroid()?.bubbleNotifClear?.(); setNotifDumps([]) }}>{t('Clear list')}</button>
+          </div>
+        )}
+      </div>
       </SetCard>
       </section>
       </SetCluster>

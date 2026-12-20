@@ -998,10 +998,29 @@ class MainActivity : Activity() {
                 BubbleService.setLook(this@MainActivity, j.optInt("ba", 100), j.optInt("pa", 100), j.optString("size", "m"))
                 if (j.has("df") || j.has("da") || j.has("ds")) BubbleService.setDockLook(this@MainActivity, j.optInt("df", 0) == 1, j.optInt("da", 40), j.optInt("ds", 50))
                 if (j.has("sp") || j.has("hp")) BubbleService.setBehavior(this@MainActivity, j.optInt("sp", 0) == 1, j.optInt("hp", 0) == 1)
+                if (j.has("nl")) NotifStore.setEnabled(this@MainActivity, j.optInt("nl", 0) == 1)
                 if (j.has("jb") || j.has("jf")) BubbleService.setJump(this@MainActivity, j.optInt("jb", 15), j.optInt("jf", 30))
                 if (j.has("th")) BubbleService.setTheme(this@MainActivity, j.optString("th", "dark"))
             }
         }
+
+        /** The notification ear's truths for its Settings card
+         *  (1.4.291): whether the system's grant stands, the door to
+         *  the system's own grant screen (the grant is given once,
+         *  there, never inside Logos), and the probe's recorded
+         *  dumps, which live only on this phone. */
+        @JavascriptInterface fun bubbleNotifAccess(): String =
+            JSONObject().put("granted", NotifStore.accessGranted(this@MainActivity)).toString()
+
+        @JavascriptInterface fun bubbleOpenNotifAccess() {
+            runCatching {
+                startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
+
+        @JavascriptInterface fun bubbleNotifDumps(): String = NotifStore.dumps(this@MainActivity)
+
+        @JavascriptInterface fun bubbleNotifClear() { NotifStore.clear(this@MainActivity) }
 
         /** Player state for the bubble's panel (title, sentence, play state). */
         @JavascriptInterface fun bubbleNow(json: String) {

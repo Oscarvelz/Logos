@@ -1,0 +1,168 @@
+package com.oscarvelz.logos
+
+import android.app.Notification
+import android.app.Person
+import android.content.ComponentName
+import android.content.Context
+import android.os.Bundle
+import android.provider.Settings
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * The notification ear (1.4.291) — the diagnostic probe of Oscar's
+ * notification-listening design (ESPEC, 2026-12-20).
+ *
+ * Oscar wants Logos to read messages that arrive in other apps, with
+ * the origin announced first. Whether a chat can be NAMED depends on
+ * what an app actually puts inside its notifications — in the shade,
+ * Muse titles everything "Muse" and the chat's name is nowhere
+ * visible. A listener receives more than the shade shows. This first
+ * wave only LISTENS AND RECORDS: for every notification that arrives
+ * while his switch is on, it writes down every field that could carry
+ * a chat's identity (conversation title, MessagingStyle senders,
+ * shortcutId, tag, groupKey, the extras), so the design's road —
+ * real name, learned fingerprint, or app-only — is chosen from his
+ * phone's real dumps, not from a guess. Nothing is read aloud yet,
+ * and nothing leaves the phone: the dumps live in the app's private
+ * preferences and are shown on the Settings card.
+ */
+object NotifStore {
+    private const val DUMP_PREFS = "notifprobe"
+    private const val DUMP_KEY = "dumps"
+    private const val MAX_DUMPS = 40
+
+    fun enabled(c: Context): Boolean =
+        c.getSharedPreferences("bubble", Context.MODE_PRIVATE).getBoolean("notif_listen", false)
+
+    fun setEnabled(c: Context, on: Boolean) {
+        c.getSharedPreferences("bubble", Context.MODE_PRIVATE).edit().putBoolean("notif_listen", on).apply()
+    }
+
+    /** Has Android granted this app notification access? The grant is
+     *  the system's, given once in the system's own settings; its list
+     *  of enabled listeners is a secure setting naming each granted
+     *  component, ours among them when the grant stands. (The house
+     *  builds on the framework alone — no AndroidX in this app.) */
+    fun accessGranted(c: Context): Boolean {
+        val flat = runCatching {
+            Settings.Secure.getString(c.contentResolver, "enabled_notification_listeners") ?: ""
+        }.getOrDefault("")
+        if (flat.isEmpty()) return false
+        val mine = ComponentName(c, NotifListener::class.java)
+        return flat.split(':').any { part ->
+            val cn = ComponentName.unflattenFromString(part)
+            cn != null && cn.packageName == mine.packageName && cn.className == mine.className
+        }
+    }
+
+    /** Record one dump. Dumps are keyed by the notification's own
+     *  identity (package|id|tag): an update of the same notification
+     *  refreshes its entry in place and counts itself, so the list
+     *  shows one row per living notification, newest activity first —
+     *  the deduplication the reading queue will also live by. */
+    fun record(c: Context, dump: JSONObject) {
+        runCatching {
+            val prefs = c.getSharedPreferences(DUMP_PREFS, Context.MODE_PRIVATE)
+            val arr = JSONArray(prefs.getString(DUMP_KEY, "[]"))
+            val key = dump.optString("dkey")
+            var found: JSONObject? = null
+            val kept = JSONArray()
+            for (i in 0 until arr.length()) {
+                val old = arr.getJSONObject(i)
+                if (old.optString("dkey") == key) found = old else kept.put(old)
+            }
+            dump.put("count", (found?.optInt("count") ?: 0) + 1)
+            val out = JSONArray()
+            out.put(dump)
+            for (i in 0 until kept.length()) {
+                if (out.length() >= MAX_DUMPS) break
+                out.put(kept.getJSONObject(i))
+            }
+            prefs.edit().putString(DUMP_KEY, out.toString()).apply()
+        }
+    }
+
+    fun dumps(c: Context): String =
+        c.getSharedPreferences(DUMP_PREFS, Context.MODE_PRIVATE).getString(DUMP_KEY, "[]") ?: "[]"
+
+    fun clear(c: Context) {
+        c.getSharedPreferences(DUMP_PREFS, Context.MODE_PRIVATE).edit().remove(DUMP_KEY).apply()
+    }
+}
+
+class NotifListener : NotificationListenerService() {
+
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        // What is already standing in the shade when the ear connects
+        // is evidence too: Oscar can summon the probe over the very
+        // Muse notifications that raised the question.
+        if (!NotifStore.enabled(this)) return
+        runCatching { activeNotifications?.forEach { capture(it) } }
+    }
+
+    override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        if (sbn == null || !NotifStore.enabled(this)) return
+        capture(sbn)
+    }
+
+    private fun capture(sbn: StatusBarNotification) {
+        runCatching {
+            val n: Notification = sbn.notification ?: return
+            val ex: Bundle = n.extras ?: Bundle()
+            fun cs(key: String): String =
+                runCatching { ex.getCharSequence(key)?.toString()?.take(400) ?: "" }.getOrDefault("")
+            val dump = JSONObject()
+            dump.put("dkey", sbn.packageName + "|" + sbn.id + "|" + (sbn.tag ?: ""))
+            dump.put("pkg", sbn.packageName)
+            dump.put("app", appLabel(sbn.packageName))
+            dump.put("at", sbn.postTime)
+            dump.put("nid", sbn.id)
+            dump.put("tag", sbn.tag ?: "")
+            dump.put("groupKey", sbn.groupKey ?: "")
+            dump.put("sortKey", sbn.sortKey ?: "")
+            dump.put("channel", runCatching { n.channelId ?: "" }.getOrDefault(""))
+            dump.put("shortcut", runCatching { n.shortcutId ?: "" }.getOrDefault(""))
+            dump.put("category", n.category ?: "")
+            dump.put("intentPkg", runCatching { n.contentIntent?.creatorPackage ?: "" }.getOrDefault(""))
+            dump.put("title", cs(Notification.EXTRA_TITLE))
+            dump.put("text", cs(Notification.EXTRA_TEXT))
+            dump.put("bigText", cs(Notification.EXTRA_BIG_TEXT))
+            dump.put("subText", cs(Notification.EXTRA_SUB_TEXT))
+            dump.put("convTitle", cs(Notification.EXTRA_CONVERSATION_TITLE))
+            dump.put("infoText", cs(Notification.EXTRA_INFO_TEXT))
+            dump.put("groupConv", runCatching { ex.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION, false) }.getOrDefault(false))
+            // MessagingStyle: the sender of each message is the field
+            // that names a person in chat apps — and the place a
+            // conversation's own name would ride, if the app sends it.
+            val senders = JSONArray()
+            runCatching {
+                @Suppress("DEPRECATION")
+                val msgs = ex.getParcelableArray(Notification.EXTRA_MESSAGES)
+                if (msgs != null) {
+                    for (m in msgs) {
+                        val b = m as? Bundle ?: continue
+                        val sender = runCatching {
+                            @Suppress("DEPRECATION")
+                            (b.getParcelable("sender_person") as? Person)?.name?.toString()
+                                ?: b.getCharSequence("sender")?.toString() ?: ""
+                        }.getOrDefault("")
+                        val text = runCatching { b.getCharSequence("text")?.toString()?.take(200) ?: "" }.getOrDefault("")
+                        if (sender.isNotEmpty() || text.isNotEmpty())
+                            senders.put(JSONObject().put("sender", sender).put("text", text))
+                    }
+                }
+            }
+            dump.put("messages", senders)
+            NotifStore.record(this, dump)
+        }
+    }
+
+    private fun appLabel(pkg: String): String = runCatching {
+        val pm = packageManager
+        pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+    }.getOrDefault(pkg)
+}
