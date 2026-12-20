@@ -90,6 +90,21 @@ export type Settings = {
    *  read as it arrives, one by one, with no line. The player's
    *  Copy queue is a different list and never receives them. */
   notifLine: boolean
+  /** The ear's filter (1.4.294, Oscar's order): the packages he
+   *  has chosen to hear. Opt-in — an app not on this list is not
+   *  recorded in full and never read; the shell keeps only its
+   *  census line. Pushed to the shell through the look (`na`), so
+   *  the gate holds while the page is closed. */
+  notifApps: string[]
+  /** Names Oscar has given the ear's streams (the learning mode):
+   *  stream key → his name. A named stream is announced by his
+   *  name; the key is the stream's fingerprint (package, then its
+   *  shortcut, group, tag or title, in that order of trust). */
+  notifStreamNames: Record<string, string>
+  /** Streams he has chosen not to hear, by the same key. Their
+   *  notifications still land in the register (their app is
+   *  chosen); the reader passes them by. */
+  notifMutedStreams: string[]
   /** The bubble's size: 's' | 'm' | 'l'. */
   bubbleSize: string
   highlight: boolean
@@ -141,6 +156,9 @@ const DEFAULTS: Settings = {
   bubbleHideWhilePlaying: false,
   notifListen: false,
   notifLine: false,
+  notifApps: [],
+  notifStreamNames: {},
+  notifMutedStreams: [],
   bubbleSize: 'm',
   highlight: true,
   wordLeadMs: 90,
@@ -228,6 +246,15 @@ function load(): Settings {
     }
     if (Array.isArray(out.favorites)) out.favorites = out.favorites.filter((f) => typeof f === 'string')
     else out.favorites = [...DEFAULTS.favorites]
+    if (Array.isArray(out.notifApps)) out.notifApps = out.notifApps.filter((f) => typeof f === 'string')
+    else out.notifApps = []
+    if (Array.isArray(out.notifMutedStreams)) out.notifMutedStreams = out.notifMutedStreams.filter((f) => typeof f === 'string')
+    else out.notifMutedStreams = []
+    if (out.notifStreamNames && typeof out.notifStreamNames === 'object' && !Array.isArray(out.notifStreamNames)) {
+      const clean: Record<string, string> = {}
+      for (const [k, v] of Object.entries(out.notifStreamNames)) if (typeof v === 'string' && v) clean[k] = v
+      out.notifStreamNames = clean
+    } else out.notifStreamNames = {}
     if (out.voiceOverride !== null && typeof out.voiceOverride !== 'string') out.voiceOverride = null
     if (typeof out.queueAnnounceLead !== 'string') out.queueAnnounceLead = ''
     if (typeof out.defaultVoice.en !== 'string') out.defaultVoice.en = DEFAULTS.defaultVoice.en

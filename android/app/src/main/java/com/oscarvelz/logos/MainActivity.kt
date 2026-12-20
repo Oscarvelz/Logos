@@ -1000,6 +1000,7 @@ class MainActivity : Activity() {
                 if (j.has("sp") || j.has("hp")) BubbleService.setBehavior(this@MainActivity, j.optInt("sp", 0) == 1, j.optInt("hp", 0) == 1)
                 if (j.has("nl")) NotifStore.setEnabled(this@MainActivity, j.optInt("nl", 0) == 1)
                 if (j.has("np")) NotifStore.setLine(this@MainActivity, j.optInt("np", 0) == 1)
+                if (j.has("na")) NotifStore.setSelected(this@MainActivity, j.optString("na", "[]"))
                 if (j.has("jb") || j.has("jf")) BubbleService.setJump(this@MainActivity, j.optInt("jb", 15), j.optInt("jf", 30))
                 if (j.has("th")) BubbleService.setTheme(this@MainActivity, j.optString("th", "dark"))
             }
@@ -1020,6 +1021,20 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface fun bubbleNotifDumps(): String = NotifStore.dumps(this@MainActivity)
+
+        /** The ear's census (1.4.294): every app that has notified
+         *  him, with its last time and count — the filter's list.
+         *  No texts ride in it, by design. */
+        @JavascriptInterface fun bubbleNotifCensus(): String = NotifStore.census(this@MainActivity)
+
+        /** The ear's interlude (1.4.294): when a device-voice
+         *  session is sounding, the notification is spoken by the
+         *  shell's own interlude speaker, which pauses the session
+         *  and resumes it after. The page polls the state door
+         *  until the interlude ends. */
+        @JavascriptInterface fun bubbleNotifSay(json: String) { NotifSpeaker.say(this@MainActivity, json) }
+
+        @JavascriptInterface fun bubbleNotifSayState(): String = NotifSpeaker.state()
 
         @JavascriptInterface fun bubbleNotifClear() { NotifStore.clear(this@MainActivity) }
 

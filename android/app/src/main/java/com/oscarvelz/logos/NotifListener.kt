@@ -28,6 +28,15 @@ import org.json.JSONObject
  * phone's real dumps, not from a guess. Nothing is read aloud yet,
  * and nothing leaves the phone: the dumps live in the app's private
  * preferences and are shown on the Settings card.
+ *
+ * 1.4.294 — the filter (Oscar's order, 2026-12-20): the probe heard
+ * the whole world, and he asked to choose. A full dump now enters
+ * the register only when its app is one he has picked (the pick is
+ * opt-in and arrives through the look's `na`); every app, picked or
+ * not, leaves its line in a light census — package, label, last
+ * time, count, never a text — which is the filter's list on the
+ * card. The reading itself is the page's work (notif-reader.ts);
+ * the shell's part is the gate and the register.
  */
 object NotifStore {
     private const val DUMP_PREFS = "notifprobe"
@@ -106,6 +115,58 @@ object NotifStore {
     fun clear(c: Context) {
         c.getSharedPreferences(DUMP_PREFS, Context.MODE_PRIVATE).edit().remove(DUMP_KEY).apply()
     }
+
+    // ── The filter and the census (1.4.294, Oscar's order) ──────
+    // «Está escuchando las notificaciones de todo el mundo»: the
+    // probe recorded everything; the ear now records in full only
+    // the apps Oscar has chosen. The choice is opt-in — an app he
+    // has not picked is not heard — and it is pushed from the page
+    // through the look, so the gate holds while the page is closed.
+    // For the apps he has NOT chosen the shell keeps only a light
+    // census (package, label, last time, count — never a text), so
+    // the Settings list can show him every app that notifies him,
+    // new ones included, each waiting for his switch.
+
+    private const val CENSUS_KEY = "census"
+    private const val MAX_CENSUS = 80
+    private const val APPS_KEY = "notif_apps"
+
+    fun setSelected(c: Context, json: String) {
+        c.getSharedPreferences("bubble", Context.MODE_PRIVATE).edit().putString(APPS_KEY, json).apply()
+    }
+
+    fun selected(c: Context): Set<String> {
+        val raw = c.getSharedPreferences("bubble", Context.MODE_PRIVATE).getString(APPS_KEY, "[]") ?: "[]"
+        val out = mutableSetOf<String>()
+        runCatching {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) out.add(arr.optString(i))
+        }
+        return out
+    }
+
+    fun recordCensus(c: Context, pkg: String, app: String, at: Long) {
+        runCatching {
+            val prefs = c.getSharedPreferences(DUMP_PREFS, Context.MODE_PRIVATE)
+            val arr = JSONArray(prefs.getString(CENSUS_KEY, "[]"))
+            var count = 1
+            val kept = JSONArray()
+            for (i in 0 until arr.length()) {
+                val old = arr.getJSONObject(i)
+                if (old.optString("pkg") == pkg) count = old.optInt("count") + 1 else kept.put(old)
+            }
+            val out = JSONArray()
+            out.put(JSONObject().put("pkg", pkg).put("app", app).put("at", at).put("count", count))
+            for (i in 0 until kept.length()) {
+                if (out.length() >= MAX_CENSUS) break
+                out.put(kept.getJSONObject(i))
+            }
+            prefs.edit().putString(CENSUS_KEY, out.toString()).apply()
+        }
+    }
+
+    fun census(c: Context): String =
+        c.getSharedPreferences(DUMP_PREFS, Context.MODE_PRIVATE).getString(CENSUS_KEY, "[]") ?: "[]"
 }
 
 class NotifListener : NotificationListenerService() {
@@ -127,6 +188,10 @@ class NotifListener : NotificationListenerService() {
     private fun capture(sbn: StatusBarNotification) {
         runCatching {
             val n: Notification = sbn.notification ?: return
+            // The census hears every app (1.4.294); the register
+            // keeps in full only the ones Oscar has chosen.
+            NotifStore.recordCensus(this, sbn.packageName, appLabel(sbn.packageName), sbn.postTime)
+            if (sbn.packageName !in NotifStore.selected(this)) return
             val ex: Bundle = n.extras ?: Bundle()
             fun cs(key: String): String =
                 runCatching { ex.getCharSequence(key)?.toString()?.take(400) ?: "" }.getOrDefault("")
@@ -135,6 +200,11 @@ class NotifListener : NotificationListenerService() {
             dump.put("pkg", sbn.packageName)
             dump.put("app", appLabel(sbn.packageName))
             dump.put("at", sbn.postTime)
+            // When this capture (an arrival or an update) reached
+            // the phone (1.4.294): postTime is the notification's
+            // birth and stands still across updates, so the reader
+            // judges an arrival's freshness by this stamp instead.
+            dump.put("seen", System.currentTimeMillis())
             dump.put("nid", sbn.id)
             dump.put("tag", sbn.tag ?: "")
             dump.put("groupKey", sbn.groupKey ?: "")

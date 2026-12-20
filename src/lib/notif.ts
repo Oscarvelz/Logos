@@ -1,0 +1,132 @@
+/**
+ * The notification ear's shared truths (1.4.294): the dump's shape,
+ * the stream's identity, the name ladder and the dedupe — the pure
+ * logic the Settings card and the reader both live by, kept apart
+ * from both so a battery can judge it without a phone.
+ *
+ * The design's three roads (ESPEC, 2026-12-20) are decided HERE, at
+ * runtime, from what each dump actually carries: a conversation
+ * title that names the chat wins; a title that names the chat (the
+ * way WhatsApp titles its chats) wins next; a lone sender names a
+ * one-to-one; a name Oscar taught the stream covers the rest; and
+ * where none of those stands, the announcement names the app alone
+ * and says so by its shape. Nothing here invents a name.
+ */
+
+export type NotifDump = {
+  dkey?: string
+  app?: string; pkg?: string; at?: number; seen?: number; count?: number
+  title?: string; convTitle?: string; text?: string; bigText?: string
+  subText?: string; infoText?: string; tag?: string; groupKey?: string
+  shortcut?: string; channel?: string; category?: string; intentPkg?: string
+  groupConv?: boolean; messages?: { sender?: string; text?: string }[]
+}
+
+export type NotifCensus = { pkg: string; app?: string; at?: number; count?: number }
+
+export type NotifDroid = {
+  bubbleNotifAccess?: () => string
+  bubbleOpenNotifAccess?: () => void
+  bubbleNotifDumps?: () => string
+  bubbleNotifClear?: () => void
+  bubbleNotifCensus?: () => string
+  bubbleNotifSay?: (json: string) => void
+  bubbleNotifSayState?: () => string
+}
+
+export const notifDroid = () => (window as unknown as { LogosAndroid?: NotifDroid }).LogosAndroid
+
+export const inNotifApp = () => /LogosAndroid/.test(navigator.userAgent)
+
+/** A stream's fingerprint: the app, then the steadiest identity the
+ *  dump carries — its conversation shortcut first, then its group,
+ *  then its tag, then the title it wears. Two chats that share all
+ *  of those are one stream to the ear, and the card shows them so. */
+export function streamKey(d: NotifDump): string {
+  return `${d.pkg ?? ''}|${d.shortcut || d.groupKey || d.tag || d.title || ''}`
+}
+
+/** The name the announcement speaks for this dump, or null when no
+ *  field names the chat and Oscar has taught none — the app-only
+ *  road, taken plainly. */
+export function streamName(d: NotifDump, taught: Record<string, string>): string | null {
+  const own = taught[streamKey(d)]
+  if (own) return own
+  const app = (d.app ?? '').trim()
+  const conv = (d.convTitle ?? '').trim()
+  if (conv && conv !== app) return conv
+  const title = (d.title ?? '').trim()
+  if (title && title !== app) return title
+  const senders = new Set((d.messages ?? []).map((m) => (m.sender ?? '').trim()).filter(Boolean))
+  if (senders.size === 1) return [...senders][0]
+  return null
+}
+
+/** «Mensaje del chat <nombre>, en <app>.» — or, on the app-only
+ *  road, «Mensaje de <app>.» The announcement is a house phrase: it
+ *  is spoken in the UI's language, whatever the message's own. */
+export function announceText(d: NotifDump, name: string | null, uiLang: 'en' | 'es'): string {
+  const app = (d.app ?? '').trim() || (d.pkg ?? '')
+  if (uiLang === 'es') return name ? `Mensaje del chat ${name}, en ${app}.` : `Mensaje de ${app}.`
+  return name ? `Message from the chat ${name}, in ${app}.` : `Message from ${app}.`
+}
+
+export const TRUNCATED_LINE: Record<'en' | 'es', string> = {
+  en: 'Message cut short by the notification.',
+  es: 'Mensaje recortado por la notificación.',
+}
+
+/** The capture caps in the shell: a field that arrives AT its cap
+ *  was likely cut there — the reader reads it and then says so. */
+const TEXT_CAP = 400
+const MSG_CAP = 200
+
+function sigOf(d: NotifDump): string {
+  const raw = `${d.title ?? ''}\n${d.text ?? ''}\n${d.bigText ?? ''}`
+  let h = 0
+  for (let i = 0; i < raw.length; i++) h = ((h * 31) + raw.charCodeAt(i)) | 0
+  return `${raw.length}:${h}`
+}
+
+/** The ledger's mark for one notification: the signature and the
+ *  message count already spoken. Attempts toward a newer state are
+ *  the reader's own bookkeeping, kept beside the mark, not in it. */
+export type SpokenMark = { sig: string; msgs: number }
+
+export type Speech = { lines: string[]; mark: SpokenMark; truncated: boolean }
+
+/**
+ * What of this dump has not been spoken yet, against the ledger's
+ * mark for its notification. A MessagingStyle dump speaks only its
+ * new tail — an update that merely re-counts the same conversation
+ * speaks nothing — and each message keeps its sender's name when
+ * the sender is not the chat itself. A plain dump speaks its title
+ * and text when their signature has changed. The returned mark is
+ * the dump's current state, spoken or not.
+ */
+export function newSpeech(d: NotifDump, prev: SpokenMark | undefined, chatName: string | null): Speech {
+  const msgs = d.messages ?? []
+  if (msgs.length > 0) {
+    const seen = prev && prev.msgs <= msgs.length ? prev.msgs : 0
+    const fresh = msgs.slice(seen)
+    const lines = fresh
+      .map((m) => {
+        const text = (m.text ?? '').trim()
+        if (!text) return ''
+        const sender = (m.sender ?? '').trim()
+        return sender && sender !== chatName ? `${sender}: ${text}` : text
+      })
+      .filter(Boolean)
+    const truncated = fresh.some((m) => (m.text ?? '').length >= MSG_CAP)
+    return { lines, mark: { sig: sigOf(d), msgs: msgs.length }, truncated }
+  }
+  const mark: SpokenMark = { sig: sigOf(d), msgs: 0 }
+  if (prev && prev.sig === mark.sig) return { lines: [], mark, truncated: false }
+  const app = (d.app ?? '').trim()
+  const title = (d.title ?? '').trim()
+  const body = (d.bigText || d.text || '').trim()
+  const head = title && title !== app ? title : ''
+  const text = head && body && body !== head ? `${head}. ${body}` : body || head
+  const truncated = (d.bigText ?? '').length >= TEXT_CAP || (d.text ?? '').length >= TEXT_CAP || body.length >= TEXT_CAP
+  return { lines: text ? [text] : [], mark, truncated }
+}

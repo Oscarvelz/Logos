@@ -833,6 +833,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .sheet-h h3 { margin: 0; }
 /* The probe's dumps (1.4.292): each notification its own card, folded
    until its header is tapped — no endless rows of data standing open. */
+/* A stream's name is a door (1.4.294): tapping it opens the naming
+   form. The button itself wears nothing — the name it carries is
+   the row's title, in the title's own type. */
+.stream-name { display: block; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .notif-dump { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 10px 12px; }
 .notif-dump + .notif-dump { margin-top: 8px; }
 .notif-dump-h { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }

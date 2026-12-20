@@ -5,6 +5,7 @@ import { settings, applyTheme } from './lib/settings.ts'
 import { t, applyUiLang } from './lib/i18n.ts'
 import { listen, installMediaSession } from './player/listen.ts'
 import { initBubble } from './lib/bubble.ts'
+import { startNotifReader } from './lib/notif-reader.ts'
 import { initResumeTracking } from './lib/resume.ts'
 import { navPin, playerLow } from './lib/navpin.ts'
 import { isModelCached, ensureModel, lastLoadCrashed, removeLegacyEngine, removeKokoroCaches } from './engine/engine.ts'
@@ -31,6 +32,10 @@ export default function App() {
   const presLaunch = useStore(presentationLaunch)
 
   useEffect(() => { applyTheme(st.theme) }, [st.theme])
+  // The notification ear's reader (1.4.294): lives at the root so
+  // it hears while any page stands — its own gates (in the app,
+  // the listening on, an app chosen) are judged on every poll.
+  useEffect(() => { startNotifReader() }, [])
   useEffect(() => { applyUiLang() }, [st.uiLang])
   // The electric themes' ambient beams pause while the tab is
   // hidden (Weekly's discipline): html[data-hidden] stills every

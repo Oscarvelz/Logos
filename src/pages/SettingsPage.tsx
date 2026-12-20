@@ -15,29 +15,17 @@ import { PresentationSearch } from '../lib/presentation-search.tsx'
 import { launchPresentation } from '../lib/presentation-host.tsx'
 import { pronEntries, savePronEntries, type PronEntry } from '../lib/pronounce.ts'
 
-const VERSION = '1.4.293'
+const VERSION = '1.4.294'
 
 /** Running inside the Logos Android app (its WebView has no browser voices, and its storage is the app's own). */
 const IN_APP = /LogosAndroid/.test(navigator.userAgent)
 
-/** The notification ear's bridge (1.4.291): the probe's dumps and the
- *  system's grant live in the shell; the Settings card reads them
- *  through these four doors. */
-type NotifDump = {
-  dkey?: string
-  app?: string; pkg?: string; at?: number; count?: number
-  title?: string; convTitle?: string; text?: string; bigText?: string
-  subText?: string; infoText?: string; tag?: string; groupKey?: string
-  shortcut?: string; channel?: string; category?: string; intentPkg?: string
-  groupConv?: boolean; messages?: { sender?: string; text?: string }[]
-}
-type NotifDroid = {
-  bubbleNotifAccess?: () => string
-  bubbleOpenNotifAccess?: () => void
-  bubbleNotifDumps?: () => string
-  bubbleNotifClear?: () => void
-}
-const notifDroid = () => (window as unknown as { LogosAndroid?: NotifDroid }).LogosAndroid
+/** The notification ear's bridge (1.4.291; the filter's doors added
+ *  1.4.294): the probe's dumps, the census and the system's grant
+ *  live in the shell; the Settings card reads them through these
+ *  doors. The types and the name ladder live in lib/notif.ts, where
+ *  the reader shares them. */
+import { notifDroid, streamKey, streamName, type NotifCensus, type NotifDump } from '../lib/notif.ts'
 
 /**
  * 1.4.62: one card per topic, each with its icon — Settings used to scatter
@@ -284,21 +272,35 @@ export function SettingsPage() {
   // listener recorded — so the card polls them while it stands open.
   const [notifGranted, setNotifGranted] = useState<boolean | null>(null)
   const [notifDumps, setNotifDumps] = useState<NotifDump[]>([])
+  const [notifCensus, setNotifCensus] = useState<NotifCensus[]>([])
   // Each dump folds (Oscar, 2026-12-20): the list shows one header
   // per notification, and its fields deploy only on its tap — no
   // endless rows of data standing open.
   const [notifOpen, setNotifOpen] = useState<Record<string, boolean>>({})
+  // The stream being named (the learning mode): its key, and the
+  // name as typed, saved on its Save.
+  const [streamEdit, setStreamEdit] = useState<string | null>(null)
+  const [streamDraft, setStreamDraft] = useState('')
   useEffect(() => {
     if (!IN_APP) return
     const pull = () => {
       const d = notifDroid()
       try { if (d?.bubbleNotifAccess) setNotifGranted(JSON.parse(d.bubbleNotifAccess()).granted === true) } catch { /* ignore */ }
       try { if (d?.bubbleNotifDumps) setNotifDumps(JSON.parse(d.bubbleNotifDumps()) as NotifDump[]) } catch { /* ignore */ }
+      try { if (d?.bubbleNotifCensus) setNotifCensus(JSON.parse(d.bubbleNotifCensus()) as NotifCensus[]) } catch { /* ignore */ }
     }
     pull()
     const iv = setInterval(pull, 2500)
     return () => clearInterval(iv)
   }, [])
+  // The register's streams (1.4.294): one per fingerprint, newest
+  // first (the dumps arrive newest first, so the first sighting of
+  // a key is its latest shape).
+  const notifStreams = useMemo(() => {
+    const byKey = new Map<string, NotifDump>()
+    for (const d of notifDumps) { const k = streamKey(d); if (!byKey.has(k)) byKey.set(k, d) }
+    return [...byKey.entries()].map(([key, d]) => ({ key, d, name: streamName(d, st.notifStreamNames) }))
+  }, [notifDumps, st.notifStreamNames])
   const [pron, setPron] = useState<PronEntry[]>(() => pronEntries())
   const [pFrom, setPFrom] = useState('')
   const [pTo, setPTo] = useState('')
@@ -659,12 +661,12 @@ export function SettingsPage() {
       </SetCard>
       </section>
       <section className="set-group">
-      <SetCard icon={<Bell size={19} />} title={t('Notifications')} sub={t('First, Logos learns what each notification carries.')}>
+      <SetCard icon={<Bell size={19} />} title={t('Notifications')} sub={t('Logos hears the apps you choose, and reads them aloud.')}>
       <div className="list">
         <div className="list-row">
           <div className="grow">
             <div className="t">{t('Listen to notifications')}</div>
-            <div className="d">{t('On: Logos records what each arriving notification carries, in the list below. Nothing is read aloud yet, and nothing leaves the phone.')}</div>
+            <div className="d">{t('On: Logos records what each arriving notification carries. The apps you choose below are read aloud as they arrive, and nothing leaves the phone.')}</div>
           </div>
           <Switch label={t('Listen to notifications')} on={st.notifListen} onChange={async (v) => {
             // The activation window (291; Oscar, 2026-12-20 11:37):
@@ -701,6 +703,69 @@ export function SettingsPage() {
             <div className="grow"><div className="d">{t('Notification access: granted.')}</div></div>
           </div>
         )}
+        {IN_APP && st.notifListen && (
+          <div className="list-row">
+            <div className="grow">
+              <div className="t">{t('Apps')}</div>
+              <div className="d">{t('Only the apps you turn on are recorded and read. The rest leave only their name in this list.')}</div>
+            </div>
+          </div>
+        )}
+        {IN_APP && st.notifListen && notifCensus.length === 0 && (
+          <div className="list-row">
+            <div className="grow"><div className="d">{t('No app has notified you yet.')}</div></div>
+          </div>
+        )}
+        {IN_APP && st.notifListen && notifCensus.map((c) => (
+          <div className="list-row" key={c.pkg}>
+            <div className="grow">
+              <div className="t">{c.app || c.pkg}</div>
+              <div className="d">{c.at ? new Date(c.at).toLocaleTimeString() : ''}{(c.count ?? 1) > 1 ? ` · ×${c.count}` : ''}</div>
+            </div>
+            <Switch label={c.app || c.pkg} on={st.notifApps.includes(c.pkg)} onChange={(v) => settings.set({ notifApps: v ? [...st.notifApps, c.pkg] : st.notifApps.filter((p) => p !== c.pkg) })} />
+          </div>
+        ))}
+        {IN_APP && st.notifListen && notifStreams.length > 0 && (
+          <div className="list-row">
+            <div className="grow">
+              <div className="t">{t('Chats')}</div>
+              <div className="d">{t('Tap a name to change it. A chat with its switch off is recorded but not read.')}</div>
+            </div>
+          </div>
+        )}
+        {IN_APP && st.notifListen && notifStreams.map(({ key, d, name }) => {
+          const sample = (d.messages && d.messages.length ? d.messages[d.messages.length - 1].text : '') || d.text || d.title || ''
+          const taught = st.notifStreamNames[key]
+          return (
+            <div className="list-row" key={key}>
+              <div className="grow">
+                {streamEdit === key ? (
+                  <>
+                    <input className="text-input" style={{ height: 44, width: '100%' }} value={streamDraft} placeholder={t('Name this chat')} onChange={(e) => setStreamDraft(e.target.value)} autoFocus />
+                    <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                      <button className="btn ghost sm" onClick={() => setStreamEdit(null)}>{t('Cancel')}</button>
+                      <button className="btn primary sm" onClick={() => {
+                        const next = { ...st.notifStreamNames }
+                        const v = streamDraft.trim()
+                        if (v) next[key] = v; else delete next[key]
+                        settings.set({ notifStreamNames: next })
+                        setStreamEdit(null)
+                      }}>{t('Save')}</button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" className="stream-name" onClick={() => { setStreamEdit(key); setStreamDraft(taught ?? '') }}>
+                      <div className="t">{name ?? (d.app || d.pkg)}</div>
+                    </button>
+                    <div className="d">{(d.app || d.pkg)}{sample ? ` · ${sample.slice(0, 60)}` : ''}</div>
+                  </>
+                )}
+              </div>
+              <Switch label={name ?? d.app ?? d.pkg ?? ''} on={!st.notifMutedStreams.includes(key)} onChange={(v) => settings.set({ notifMutedStreams: v ? st.notifMutedStreams.filter((k) => k !== key) : [...st.notifMutedStreams, key] })} />
+            </div>
+          )
+        })}
         {IN_APP && notifDumps.length === 0 && (
           <div className="list-row">
             <div className="grow"><div className="d">{t('Nothing recorded yet. Turn the switch on, grant access, and let a notification arrive.')}</div></div>

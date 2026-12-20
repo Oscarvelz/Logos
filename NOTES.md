@@ -1,3 +1,19 @@
+1.4.294 — The ear gets its filter and its voice (step 3, Oscar's order 2026-12-20 12:28)
+
+Origin: Oscar's photo of the live probe on his phone — dumps landing from Muse (×24) and WhatsApp (×47) beside App Usage (×283) and Android System noise — and his order: «Me hace falta el filtro que me permita elegir qué notificaciones y de qué app quiero escuchar las notificaciones, porque hasta el momento está escuchando las notificaciones de todo el mundo. Por lo demás, esto debe estar funcional.» The spec's step 3, with the filter at its head.
+
+THE FILTER (per app, his named ask). The shell now keeps a light CENSUS of every app that notifies him (package, label, last time, count — no text), and a full dump enters the register ONLY when its app is one he has chosen. The choice is opt-in, as his sentence asks: an app he has not picked is not heard, and a new app appears in the list unpicked. The Settings card lists the census with a switch per app; the choice lives in his settings and is pushed to the shell through the look (`na`), so the gate holds while the page is closed. The register's list on the card now shows only chosen apps — the noise dies at the root, not at the display.
+
+THE REGISTER AND ITS LINE (the rest, functional). A page-side reader (src/lib/notif-reader.ts, started at the app root) polls the register and speaks what is new, through the house's own doors and never through the Copy queue (the 09:38 law stands untouched):
+- Origin first, by the ladder the dumps themselves decide at runtime: conversation title when it is not just the app's name; else the title the app set, when it names the chat; else a single sender; else the name Oscar taught that stream; else the app alone («Mensaje de <app>.»). Streams are fingerprinted per app (shortcut, group, tag, title) and listed on the card with a tap-to-edit name and a read-or-not switch — the spec's learning mode, built.
+- With the line ON, arrivals wait in the register and are read in arrival order, the whole backlog included. With it OFF, only fresh arrivals are read, as they come; nothing is kept waiting.
+- A reading in course pauses for the message and resumes after it (the page player and the clip player through their own pause doors; a shell-native session through the bridge's pause). The interlude is synthesized with the governing voice for each part — the announcement in the UI's language, the body in its own — joined into one clip and played through the clip player, the house's one-shot door.
+- Dedupe by notification and text: an update that only re-counts itself is never re-read; a MessagingStyle conversation speaks only its new tail, announced once.
+- Truncation honesty: a text that arrives cut at the capture cap is read and then named («mensaje recortado por la notificación»), never dressed as complete.
+- The bound, said plainly: reading happens while Logos is open or its bubble is up — the register keeps everything either way, and nothing leaves the phone.
+
+Bench: the fake bridge grows a census and chosen-app dumps; the scenario proves the census list, the opt-in push, the streams list with its rename and mute, and the reader's decisions (its line and ledger are readable state). Shell deeds have no bench: CI compiles them and Oscar's phone judges.
+
 1.4.293 — The ghost button gets its body (Oscar's verdict, 2026-12-20)
 
 Origin: Oscar's photo of the live 1.4.292 window on his own phone — the activation window itself pleased him; what failed was its «Paso» button: «El botón de paso le hace falta verse, no hay contraste y se ve como texto suelto. Si hay otro botón que no tenga contraste de esa forma, corrígelo también en la app.»

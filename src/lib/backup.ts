@@ -237,6 +237,7 @@ const SETTINGS_KNOWN_KEYS = new Set([
   'autoDownload', 'deviceFallback', 'bubbleOn', 'bubbleAuto', 'bubbleText', 'highlight',
   'listenSpeed', 'exportSpeed', 'sentencePauseMs', 'bubbleAlpha', 'panelAlpha', 'wordLeadMs', 'readerScale', 'jumpBackSec', 'jumpFwdSec',
   'bubbleSize', 'voiceOverride', 'favorites', 'defaultVoice',
+  'notifApps', 'notifStreamNames', 'notifMutedStreams',
 ])
 /** Why a backup's favorites were withheld, when they were (cure
  *  R3-T5-7): the withheld-whole rule fires for two different files —
@@ -280,6 +281,16 @@ function settingsPatch(raw: unknown): { patch: Partial<Settings>; favoritesWithh
   // admit any string here, a value the load path would then repair —
   // writer and reader disagreed on what a legal bubbleSize is.
   if (r.bubbleSize === 's' || r.bubbleSize === 'm' || r.bubbleSize === 'l') patch.bubbleSize = r.bubbleSize
+  // The ear's filter and stream names (1.4.294) ride the backup
+  // like the rest of his choices — validated to their shapes here,
+  // exactly as load() will validate them again.
+  if (Array.isArray(r.notifApps)) patch.notifApps = r.notifApps.filter((f): f is string => typeof f === 'string')
+  if (Array.isArray(r.notifMutedStreams)) patch.notifMutedStreams = r.notifMutedStreams.filter((f): f is string => typeof f === 'string')
+  if (r.notifStreamNames && typeof r.notifStreamNames === 'object' && !Array.isArray(r.notifStreamNames)) {
+    const clean: Record<string, string> = {}
+    for (const [k, v] of Object.entries(r.notifStreamNames as Record<string, unknown>)) if (typeof v === 'string' && v) clean[k] = v
+    patch.notifStreamNames = clean
+  }
   // Voice ids must EXIST, not just be strings (H-29, same gate as the
   // settings cleanup): a backup made by a version whose catalogue had
   // a since-removed voice must not plant that ghost as the live
