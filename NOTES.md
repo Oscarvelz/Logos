@@ -1,3 +1,44 @@
+1.4.298 — The line governs itself, and every track says where
+it comes from (Oscar, 2026-12-20 14:49, on live 296). Two
+reports: «el texto ya dejó de reproducir automáticamente cuando
+me entra una nueva notificación», and «antes de leer la
+notificación debe decirme la procedencia, de qué chat está
+leyendo o de cuál aplicación».
+
+THE DIAGNOSIS, from the code. In 296 the reader took the queue
+road only when TWO switches stood on together: his line
+(notifLine) and the panel's copy-queue switch (copyQueue). The
+coupling that turned the queue on fired only when he flipped
+the line switch or answered its ask — but he had turned the
+line on under 295, before the coupling existed, and the copy
+queue stood off on his phone (his own photo of the panel showed
+it off). So no arrival ever joined the queue: the line he
+turned on governed nothing. A switch that needs a second,
+unrelated switch to mean what it says is a broken switch.
+
+THE CURE — one switch, one meaning. The reader now takes the
+queue road on the line alone, and queueNotifArrival does what
+the Library doors have always done (ensureLineMode): it turns
+the player's queue on when it stands off, then lines the track
+up. While the line stands on, the queue is the notifications'
+road; turning the line off is how they leave it. The panel's
+queue switch remains the copies' own — if it stands off and a
+notification arrives under a standing line, the arrival turns
+it on, the same courtesy a book receives when it is lined up
+by hand.
+
+PROVENANCE, SPOKEN FIRST, ALWAYS. In 296 the announcement
+lived only in the track's title — visible, never spoken: a
+direct play (an arrival, a tap) spends the title announcement
+by the house's own rule (1.4.273), so a notification track read
+its message with no word of where it came from. Now the
+track's text OPENS with its announcement («Mensaje del chat
+Alvin, en WhatsApp.») and the message follows: in the queue,
+in the interlude, after any step, the origin is heard before
+the words. Notification items carry a mark (notif) so the
+automatic step's title announcement — which would say the same
+words a second time — steps aside for them; copies keep it.
+
 1.4.297 — No redundancy, and the register gets its own room (Oscar,
 2026-12-20 14:38, on his photo of the live 296 Settings card). Two
 orders, both about the card carrying lists that belong behind

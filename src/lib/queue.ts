@@ -25,7 +25,7 @@ import { textKey } from './marks.ts'
  * key (`clip:<id>`), which is what the clip-end judge hears.
  */
 export type QueueKind = 'copy' | 'book' | 'audio'
-export type QueueItem = { id: string; text: string; key: string; title: string; secs: number; at: number; kind: QueueKind; ref: string }
+export type QueueItem = { id: string; text: string; key: string; title: string; secs: number; at: number; kind: QueueKind; ref: string; notif?: boolean }
 export type QueueState = { items: QueueItem[]; currentId: string | null; orphanKey: string }
 
 const KEY = 'logos.queue.v1'
@@ -74,10 +74,10 @@ export const currentIndex = () => { const s = queue.get(); return s.items.findIn
  * current item when the line is otherwise empty, else the last item.
  * Returns the item, or null when the copy was already the tail.
  */
-export function enqueue(text: string, title: string, secs: number, front = false): QueueItem | null {
+export function enqueue(text: string, title: string, secs: number, front = false, notif = false): QueueItem | null {
   const key = textKey(text)
   const s = queue.get()
-  const item: QueueItem = { id: newId(), text, key, title, secs, at: Date.now(), kind: 'copy', ref: '' }
+  const item: QueueItem = { id: newId(), text, key, title, secs, at: Date.now(), kind: 'copy', ref: '', ...(notif ? { notif: true } : {}) }
   if (front) {
     // Newest first (Oscar, 1.4.274): the fresh copy steps to the
     // head of the WAITING line — just behind the one on stage,

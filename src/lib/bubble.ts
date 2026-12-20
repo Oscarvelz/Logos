@@ -346,7 +346,7 @@ export function stepQueue(dir: 1 | -1, auto = false): boolean {
     if (auto) setCurrent(null)
     return true
   }
-  if (auto && dir === 1 && settings.get().queueAnnounce && items[nextIdx].title.trim()) { announceThenPlay(items[nextIdx]); return true }
+  if (auto && dir === 1 && settings.get().queueAnnounce && items[nextIdx].title.trim() && !items[nextIdx].notif) { announceThenPlay(items[nextIdx]); return true }
   playQueueItem(items[nextIdx])
   return true
 }
@@ -382,20 +382,33 @@ export function queueArrival(raw: string): boolean {
 }
 
 /** A notification takes its place in the line (1.4.296, Oscar's
- *  meaning of the playback line): with the notification line on,
- *  each chosen app's message joins THIS queue as a track — titled
- *  with its origin announcement, its text the message itself — so
- *  the player steps forward and back through notifications like
- *  any track. Arrival order is its law here (copies may jump the
+ *  meaning of the playback line; the governing switch corrected
+ *  in 1.4.298): with the notification line on, each chosen app's
+ *  message joins THIS queue as a track — titled with its origin
+ *  announcement, its text opening with that same announcement so
+ *  the origin is HEARD before the words (1.4.298) — so the
+ *  player steps forward and back through notifications like any
+ *  track. Arrival order is its law here (copies may jump the
  *  waiting line by his other switch; notifications never do). It
  *  starts at once only when the stage is free, the same courtesy
  *  a copy receives, and it never toasts: a message is not a deed
- *  of his hand. The caller (the ear's reader) has already judged
- *  that the line and the queue both stand on. */
+ *  of his hand.
+ *
+ *  The line governs alone (1.4.298): the first design asked for
+ *  the panel's copy-queue switch to stand on as well, and on
+ *  Oscar's phone it stood off — he had lit the line under 295,
+ *  before the coupling existed — so no arrival ever joined the
+ *  queue and nothing played. Like the Library doors, this door
+ *  turns the queue on when it stands off (ensureLineMode): while
+ *  the line stands on, the queue is the notifications' road, and
+ *  turning the line off is how they leave it. The item carries
+ *  its notif mark so the automatic step's title announcement,
+ *  which would say the announcement a second time, steps aside. */
 export function queueNotifArrival(text: string, title: string): boolean {
   const body = text.trim()
   if (!body) return false
-  const item = enqueue(body, title, estimateSeconds(body, 1))
+  ensureLineMode()
+  const item = enqueue(body, title, estimateSeconds(body, 1), false, true)
   if (!item) return true // already the line's tail: it is in the line
   const cp = clipPlayer.get()
   const clipBusy = !!cp.key && !cp.key.startsWith('preview:') && cp.playing

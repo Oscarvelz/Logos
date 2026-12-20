@@ -115,14 +115,20 @@ async function runTick() {
     if (d.ongoing) { entry.sig = sp.mark.sig; entry.msgs = sp.mark.msgs; continue }
     if (!sp.lines.length) { entry.sig = sp.mark.sig; entry.msgs = sp.mark.msgs; continue }
     if (st.notifMutedStreams.includes(skey)) { entry.sig = sp.mark.sig; entry.msgs = sp.mark.msgs; continue }
-    // The line's road (1.4.296): the notification becomes a track
-    // in the player's queue, titled with its announcement, and the
-    // ledger marks it delivered — the queue owns it from here. If
-    // the queue stands off by his own hand in the panel, the
-    // arrival falls to the interlude below until it is on again.
-    if (st.notifLine && st.copyQueue) {
-      const text = [...sp.lines, ...(sp.truncated ? [TRUNCATED_LINE[st.uiLang]] : [])].join('\n')
-      queueNotifArrival(text, announceText(d, name, st.uiLang))
+    // The line's road (1.4.296; the governing switch corrected
+    // in 1.4.298): the notification becomes a track in the
+    // player's queue, and the ledger marks it delivered — the
+    // queue owns it from here. The LINE alone governs: the first
+    // design also asked for the panel's copy-queue switch, which
+    // stood off on Oscar's phone, and no arrival ever joined.
+    // queueNotifArrival turns the queue on itself, the Library
+    // doors' courtesy. The track's text OPENS with its
+    // announcement (1.4.298): the origin is heard before the
+    // words, in every road and after every step.
+    if (st.notifLine) {
+      const announcement = announceText(d, name, st.uiLang)
+      const text = [announcement, ...sp.lines, ...(sp.truncated ? [TRUNCATED_LINE[st.uiLang]] : [])].join('\n')
+      queueNotifArrival(text, announcement)
       entry.sig = sp.mark.sig; entry.msgs = sp.mark.msgs; entry.attempts = 0
       notifReader.set({ waiting: 0, speaking: false, lastRoad: 'queue' })
       continue
