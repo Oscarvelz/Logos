@@ -16,7 +16,7 @@ import { PresentationSearch } from '../lib/presentation-search.tsx'
 import { launchPresentation } from '../lib/presentation-host.tsx'
 import { pronEntries, savePronEntries, type PronEntry } from '../lib/pronounce.ts'
 
-const VERSION = '1.4.295'
+const VERSION = '1.4.296'
 
 /** Running inside the Logos Android app (its WebView has no browser voices, and its storage is the app's own). */
 const IN_APP = /LogosAndroid/.test(navigator.userAgent)
@@ -682,17 +682,20 @@ export function SettingsPage() {
             // never «Cancel», which reads as cancelling the listening
             // itself; it is «Pass» («Paso»), a no to the line alone.
             if (!v) { settings.set({ notifListen: false }); return }
-            const play = await confirmAsk(t('Turn on the line?'), t('With the line on, arriving notifications group into a queue and are read in order, one after another: each one is announced first, and a reading already going pauses and then resumes. Without it, each notification is read as it arrives.'), t('Turn it on'), ListOrdered, 'Pass')
-            settings.set({ notifListen: true, notifLine: play })
+            const play = await confirmAsk(t('Turn on the line?'), t("With the line on, each notification joins the player's queue as a track of its own: it is announced by its origin, read in order, and from the player you can step to the next one or back to the one before. Without it, each notification is read as it arrives."), t('Turn it on'), ListOrdered, 'Pass')
+            // The line is the player's queue (Oscar's meaning,
+            // 1.4.296): turning the line on turns that queue on
+            // with it, the Library doors' own courtesy.
+            settings.set({ notifListen: true, notifLine: play, ...(play ? { copyQueue: true } : {}) })
           }} />
         </div>
         {st.notifListen && (
           <div className="list-row">
             <div className="grow">
               <div className="t">{t('Playback line')}</div>
-              <div className="d">{t('On: arriving notifications group into a line and are read in order. Off: each one is read as it arrives.')}</div>
+              <div className="d">{t("On: each notification joins the player's queue as a track, announced by its origin. Off: each one is read as it arrives.")}</div>
             </div>
-            <Switch label={t('Playback line')} on={st.notifLine} onChange={(v) => settings.set({ notifLine: v })} />
+            <Switch label={t('Playback line')} on={st.notifLine} onChange={(v) => settings.set({ notifLine: v, ...(v ? { copyQueue: true } : {}) })} />
           </div>
         )}
         {IN_APP && notifGranted === false && (

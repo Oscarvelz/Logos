@@ -63,10 +63,11 @@ check('plain changed speaks again', newSpeech(plain2, p1.mark, null).lines.lengt
 const titleOnly: NotifDump = { pkg: 'x.app', app: 'XApp', title: 'XApp', text: 'Solo cuerpo' }
 check('a title equal to the app is not spoken twice', newSpeech(titleOnly, undefined, null).lines[0] === 'Solo cuerpo')
 
-// — Truncation honesty at the capture caps.
-const longMsg: NotifDump = { pkg: 'chat.app', app: 'ChatApp', messages: [{ sender: 'Ana Zulu', text: 'x'.repeat(200) }] }
+// — Truncation honesty at the capture caps (raised in 1.4.296:
+// 200/400 became 2,000/4,000 when Oscar's messages came home cut).
+const longMsg: NotifDump = { pkg: 'chat.app', app: 'ChatApp', messages: [{ sender: 'Ana Zulu', text: 'x'.repeat(2000) }] }
 check('a message at its cap is flagged cut', newSpeech(longMsg, undefined, null).truncated === true)
-const longText: NotifDump = { pkg: 'mail.app', app: 'Mail', text: 'y'.repeat(400) }
+const longText: NotifDump = { pkg: 'mail.app', app: 'Mail', text: 'y'.repeat(4000) }
 check('a text at its cap is flagged cut', newSpeech(longText, undefined, null).truncated === true)
 check('a short text is not flagged', newSpeech(plain, undefined, null).truncated === false)
 

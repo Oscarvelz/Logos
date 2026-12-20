@@ -126,8 +126,14 @@ export const TRUNCATED_LINE: Record<'en' | 'es', string> = {
 
 /** The capture caps in the shell: a field that arrives AT its cap
  *  was likely cut there — the reader reads it and then says so. */
-const TEXT_CAP = 400
-const MSG_CAP = 200
+// The capture caps, paired with the shell's (1.4.296, Oscar: «no
+// lee todo el mensaje»): the shell keeps 4,000 characters of a
+// notification's text and 2,000 of each message — the 400/200 of
+// the probe era cut his messages mid-word in the register itself.
+// What an app previews short inside its own notification is that
+// app's ceiling, not ours.
+export const TEXT_CAP = 4000
+export const MSG_CAP = 2000
 
 function sigOf(d: NotifDump): string {
   const raw = `${d.title ?? ''}\n${d.text ?? ''}\n${d.bigText ?? ''}`

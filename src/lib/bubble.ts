@@ -381,6 +381,30 @@ export function queueArrival(raw: string): boolean {
   return true
 }
 
+/** A notification takes its place in the line (1.4.296, Oscar's
+ *  meaning of the playback line): with the notification line on,
+ *  each chosen app's message joins THIS queue as a track — titled
+ *  with its origin announcement, its text the message itself — so
+ *  the player steps forward and back through notifications like
+ *  any track. Arrival order is its law here (copies may jump the
+ *  waiting line by his other switch; notifications never do). It
+ *  starts at once only when the stage is free, the same courtesy
+ *  a copy receives, and it never toasts: a message is not a deed
+ *  of his hand. The caller (the ear's reader) has already judged
+ *  that the line and the queue both stand on. */
+export function queueNotifArrival(text: string, title: string): boolean {
+  const body = text.trim()
+  if (!body) return false
+  const item = enqueue(body, title, estimateSeconds(body, 1))
+  if (!item) return true // already the line's tail: it is in the line
+  const cp = clipPlayer.get()
+  const clipBusy = !!cp.key && !cp.key.startsWith('preview:') && cp.playing
+  const s = listen.get()
+  const idle = !clipBusy && (!s.active || s.finished)
+  if (!currentItem() && idle) playQueueItem(item)
+  return true
+}
+
 /** The confirmed hand paste takes the head and the stage
  *  (1.4.249; the deed is 1.4.206's, reborn by Oscar's word on
  *  2026-11-25). This is the ONE exception to the copy-order law,

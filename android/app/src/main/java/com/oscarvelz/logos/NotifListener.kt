@@ -203,7 +203,7 @@ class NotifListener : NotificationListenerService() {
             if (sbn.packageName !in NotifStore.selected(this)) return
             val ex: Bundle = n.extras ?: Bundle()
             fun cs(key: String): String =
-                runCatching { ex.getCharSequence(key)?.toString()?.take(400) ?: "" }.getOrDefault("")
+                runCatching { ex.getCharSequence(key)?.toString()?.take(4000) ?: "" }.getOrDefault("")
             val dump = JSONObject()
             dump.put("dkey", sbn.packageName + "|" + sbn.id + "|" + (sbn.tag ?: ""))
             dump.put("pkg", sbn.packageName)
@@ -258,7 +258,7 @@ class NotifListener : NotificationListenerService() {
                             (b.getParcelable("sender_person") as? Person)?.name?.toString()
                                 ?: b.getCharSequence("sender")?.toString() ?: ""
                         }.getOrDefault("")
-                        val text = runCatching { b.getCharSequence("text")?.toString()?.take(200) ?: "" }.getOrDefault("")
+                        val text = runCatching { b.getCharSequence("text")?.toString()?.take(2000) ?: "" }.getOrDefault("")
                         if (sender.isNotEmpty() || text.isNotEmpty())
                             senders.put(JSONObject().put("sender", sender).put("text", text))
                     }
