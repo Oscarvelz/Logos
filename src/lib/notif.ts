@@ -46,11 +46,53 @@ export function streamKey(d: NotifDump): string {
   return `${d.pkg ?? ''}|${d.shortcut || d.groupKey || d.tag || d.title || ''}`
 }
 
+/**
+ * The register's stream keys, judged together (Oscar's phone
+ * evidence, 2026-12-20): a group key is a chat's identity only when
+ * it is truly the chat's. Muse groups EVERY notification under one
+ * aggregate section (`…:Aggregate_NormalNotificationSection`) — a
+ * section, not a chat — and what actually separates its streams is
+ * the channel: conversations on one, background runs («Muse is
+ * working on your request») on another. So a group key that wears
+ * the aggregate pattern, or that several distinct notifications of
+ * the same app share, is no identity at all: the ladder falls
+ * through it to the channel, then the tag, then the title. A key
+ * can therefore change the day a second notification exposes a
+ * group as an aggregate; a taught name under the old key is left
+ * behind, and the card shows the stream under its new one.
+ */
+export function streamKeysFor(dumps: NotifDump[]): Map<string, string> {
+  const sharers = new Map<string, Set<string>>()
+  for (const d of dumps) {
+    if (!d.groupKey) continue
+    const gk = `${d.pkg ?? ''}|${d.groupKey}`
+    if (!sharers.has(gk)) sharers.set(gk, new Set())
+    sharers.get(gk)!.add(d.dkey ?? `${d.pkg ?? ''}|${d.at ?? 0}`)
+  }
+  const isAggregate = (d: NotifDump): boolean => {
+    if (!d.groupKey) return false
+    if (/aggregate/i.test(d.groupKey)) return true
+    return (sharers.get(`${d.pkg ?? ''}|${d.groupKey}`)?.size ?? 0) > 1
+  }
+  const out = new Map<string, string>()
+  for (const d of dumps) {
+    const identity = d.shortcut
+      || (d.groupKey && !isAggregate(d) ? d.groupKey : '')
+      || d.channel
+      || d.tag
+      || d.title
+      || ''
+    out.set(d.dkey ?? `${d.pkg ?? ''}|${d.at ?? 0}`, `${d.pkg ?? ''}|${identity}`)
+  }
+  return out
+}
+
 /** The name the announcement speaks for this dump, or null when no
  *  field names the chat and Oscar has taught none — the app-only
- *  road, taken plainly. */
-export function streamName(d: NotifDump, taught: Record<string, string>): string | null {
-  const own = taught[streamKey(d)]
+ *  road, taken plainly. The taught name is looked up under the
+ *  stream's register-judged key when the caller has one. */
+export function streamName(d: NotifDump, taught: Record<string, string>, key?: string): string | null {
+  const own = taught[key ?? streamKey(d)]
   if (own) return own
   const app = (d.app ?? '').trim()
   const conv = (d.convTitle ?? '').trim()

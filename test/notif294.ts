@@ -1,7 +1,7 @@
 // The notification ear's pure logic (1.4.294): the stream's
 // fingerprint, the name ladder and the dedupe, judged without a
 // phone. All names and texts are invented, per the house rule.
-import { announceText, newSpeech, streamKey, streamName, type NotifDump } from '../src/lib/notif.ts'
+import { announceText, newSpeech, streamKey, streamKeysFor, streamName, type NotifDump } from '../src/lib/notif.ts'
 
 let pass = 0, fail = 0
 const check = (name: string, ok: boolean, extra = '') => {
@@ -69,6 +69,26 @@ check('a message at its cap is flagged cut', newSpeech(longMsg, undefined, null)
 const longText: NotifDump = { pkg: 'mail.app', app: 'Mail', text: 'y'.repeat(400) }
 check('a text at its cap is flagged cut', newSpeech(longText, undefined, null).truncated === true)
 check('a short text is not flagged', newSpeech(plain, undefined, null).truncated === false)
+
+// — The register judged together (Oscar's phone evidence): an
+// aggregate group is a section, not a chat; the channel splits
+// what the group cannot.
+const AGG = '0|com.syn.aura|g:Aggregate_NormalNotificationSection'
+const museConvo: NotifDump = { pkg: 'com.syn.aura', app: 'Muse', dkey: 'aura|1', groupKey: AGG, tag: AGG, channel: 'aura_conversations' }
+const museRuns: NotifDump = { pkg: 'com.syn.aura', app: 'Muse', dkey: 'aura|2', groupKey: AGG, tag: AGG, channel: 'aura_run_in_background', title: 'Muse is working on your request' }
+const auraKeys = streamKeysFor([museConvo, museRuns])
+check('aggregate group splits by channel', auraKeys.get('aura|1') === 'com.syn.aura|aura_conversations' && auraKeys.get('aura|2') === 'com.syn.aura|aura_run_in_background', JSON.stringify([...auraKeys.values()]))
+check('one aggregate dump alone still falls to its channel', streamKeysFor([museConvo]).get('aura|1') === 'com.syn.aura|aura_conversations')
+const waA: NotifDump = { pkg: 'com.syn.wa', app: 'WhatsApp', dkey: 'wa|1', groupKey: '0|com.syn.wa|g:chat-a', channel: 'msg' }
+const waB: NotifDump = { pkg: 'com.syn.wa', app: 'WhatsApp', dkey: 'wa|2', groupKey: '0|com.syn.wa|g:chat-b', channel: 'msg' }
+const waKeys = streamKeysFor([waA, waB])
+check('true per-chat groups keep their identity', waKeys.get('wa|1') === 'com.syn.wa|0|com.syn.wa|g:chat-a' && waKeys.get('wa|2') === 'com.syn.wa|0|com.syn.wa|g:chat-b', JSON.stringify([...waKeys.values()]))
+const sharedGroup: NotifDump[] = [
+  { pkg: 'com.syn.x', app: 'XApp', dkey: 'x|1', groupKey: 'g:shared', channel: 'one' },
+  { pkg: 'com.syn.x', app: 'XApp', dkey: 'x|2', groupKey: 'g:shared', channel: 'two' },
+]
+const sharedKeys = streamKeysFor(sharedGroup)
+check('a group shared by two notifications is no identity either', sharedKeys.get('x|1') === 'com.syn.x|one' && sharedKeys.get('x|2') === 'com.syn.x|two', JSON.stringify([...sharedKeys.values()]))
 
 console.log(`\nnotif294: ${pass} pass, ${fail} fail`)
 process.exit(fail ? 1 : 0)

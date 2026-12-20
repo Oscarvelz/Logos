@@ -31,7 +31,7 @@ import { ensureModel, synthesize } from '../engine/engine.ts'
 import { encodeWav } from './audio.ts'
 import { listen, pause, resume, voiceFor } from '../player/listen.ts'
 import { clipPlayer, onClipEnded, pauseClip, playClip, resumeClip } from '../player/clip.ts'
-import { announceText, inNotifApp, newSpeech, notifDroid, streamKey, streamName, TRUNCATED_LINE, type NotifDump, type SpokenMark } from './notif.ts'
+import { announceText, inNotifApp, newSpeech, notifDroid, streamKey, streamKeysFor, streamName, TRUNCATED_LINE, type NotifDump, type SpokenMark } from './notif.ts'
 import type { Lang } from './voices.ts'
 
 export const notifReader = createStore<{ waiting: number; speaking: boolean }>({ waiting: 0, speaking: false })
@@ -83,12 +83,13 @@ async function runTick() {
   try { dumps = JSON.parse(droid.bubbleNotifDumps()) as NotifDump[] } catch { return }
   const items: Item[] = []
   let ledgerDirty = false
+  const streamKeys = streamKeysFor(dumps)
   for (const d of [...dumps].reverse()) {
     const dkey = d.dkey || `${d.pkg ?? ''}|${d.at ?? 0}`
     if (!d.pkg || !st.notifApps.includes(d.pkg)) continue
-    const skey = streamKey(d)
+    const skey = streamKeys.get(dkey) ?? streamKey(d)
     const prev = ledger[dkey]
-    const name = streamName(d, st.notifStreamNames)
+    const name = streamName(d, st.notifStreamNames, skey)
     const sp = newSpeech(d, prev, name)
     // Attempts belong to the dump's current state: a state the
     // reader has never tried starts its count over.

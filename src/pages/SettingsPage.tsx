@@ -25,7 +25,7 @@ const IN_APP = /LogosAndroid/.test(navigator.userAgent)
  *  live in the shell; the Settings card reads them through these
  *  doors. The types and the name ladder live in lib/notif.ts, where
  *  the reader shares them. */
-import { notifDroid, streamKey, streamName, type NotifCensus, type NotifDump } from '../lib/notif.ts'
+import { notifDroid, streamKey, streamKeysFor, streamName, type NotifCensus, type NotifDump } from '../lib/notif.ts'
 
 /**
  * 1.4.62: one card per topic, each with its icon — Settings used to scatter
@@ -297,9 +297,10 @@ export function SettingsPage() {
   // first (the dumps arrive newest first, so the first sighting of
   // a key is its latest shape).
   const notifStreams = useMemo(() => {
+    const keys = streamKeysFor(notifDumps)
     const byKey = new Map<string, NotifDump>()
-    for (const d of notifDumps) { const k = streamKey(d); if (!byKey.has(k)) byKey.set(k, d) }
-    return [...byKey.entries()].map(([key, d]) => ({ key, d, name: streamName(d, st.notifStreamNames) }))
+    for (const d of notifDumps) { const k = keys.get(d.dkey ?? `${d.pkg ?? ''}|${d.at ?? 0}`) ?? streamKey(d); if (!byKey.has(k)) byKey.set(k, d) }
+    return [...byKey.entries()].map(([key, d]) => ({ key, d, name: streamName(d, st.notifStreamNames, key) }))
   }, [notifDumps, st.notifStreamNames])
   const [pron, setPron] = useState<PronEntry[]>(() => pronEntries())
   const [pFrom, setPFrom] = useState('')
