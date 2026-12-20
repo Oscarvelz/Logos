@@ -1,3 +1,39 @@
+1.4.300 — ONE «LISTO» PER SURFACE, AND THE PILL AT ITS PROPER SIZE
+(Oscar, 2026-12-20, his crop of the Listen head: «Hay dos
+palabras que dicen 'listo' aquí. También, neuronal, está muy
+grande. Disminuye su tamaño proporcional a sus alrededores.» And
+his correction of the first cure, same day: «No quites Listo
+para leer. Actualiza el otro.»)
+
+THE TWO «LISTO»S
+The header pill said «Neuronal · Listo» and the Listen eyebrow
+beneath it said «LISTO PARA LEER» — two owners wearing one word
+on one surface. The first cure moved the eyebrow; Oscar's word
+kept the eyebrow and moved the PILL: «Listo para leer» is the
+text's state and it stays, word for word. The pill's ready face
+now names the engine's posture instead: «Neuronal · Activo» /
+'Neural · Active', compact «Activo» — true beside its other
+faces (Cargando, Error) and beside the green LED. Its title
+follows: 'Neural voice active'. Other surfaces that say «Listo»
+(the panel's sub, the sentence counter, the Settings engine
+card) are not this surface and keep their word.
+
+THE PILL'S SIZE
+The pill stood 36 px tall with its word at 12.5, beside an
+eyebrow at 10.5 and meta text smaller still — the pill read as a
+second brand. It settles one clear step toward its surroundings:
+30 px tall, its word at 11, the LED 8 → 7, the ring 20 → 18, its
+padding in step; the rail and listen-head seats follow in the
+same proportion (32 → 28, 34 → 30). Same pill everywhere, one
+proportion.
+
+THE BOUND
+Page-only wave. The bench photographs the Listen head with a
+real loaded text in Spanish: the eyebrow must read «LISTO PARA
+LEER» untouched, the pill must read «Neuronal · Activo» with no
+«listo» of its own, and its measured size must stand at the new
+numbers. Oscar's phone judges the proportion.
+
 1.4.299 — THE JUMP KEYS TAKE THEIR PROPER SIZE NEXT TO THE PLAYER
 (Oscar, 2026-12-20, his close-up photo of the panel's transport:
 «For this secondary player, make the 15 and 30 seconds icon be

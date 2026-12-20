@@ -140,8 +140,8 @@ export function StatusPill({ compact }: { compact?: boolean }) {
   const e = useStore(engine)
   if (e.status === 'ready') {
     return (
-      <button className="status-pill ready" data-present="shell-status-pill" onClick={() => navigate('settings')} title={t('Neural voice ready')}>
-        <span className="led" />{compact ? t('Ready') : t('Neural · Ready')}
+      <button className="status-pill ready" data-present="shell-status-pill" onClick={() => navigate('settings')} title={t('Neural voice active')}>
+        <span className="led" />{compact ? t('Active') : t('Neural · Active')}
       </button>
     )
   }
@@ -151,7 +151,7 @@ export function StatusPill({ compact }: { compact?: boolean }) {
     // a moment for the first sentence), so don't make it look unready.
     return (
       <button className="status-pill ready warming" data-present="shell-status-pill" onClick={() => navigate('settings')} title={t('Voice on this device · loading into memory')}>
-        <span className="led" />{compact ? t('Ready') : t('Neural · Ready')}
+        <span className="led" />{compact ? t('Active') : t('Neural · Active')}
       </button>
     )
   }
