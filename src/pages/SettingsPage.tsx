@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { exportBackup, importBackup, BackupImportError } from '../lib/backup.ts'
-import { Bell, Check, ChevronDown, ChevronRight, Cpu, Download, GraduationCap, HardDrive, Languages, ListOrdered, Loader2, Mic, Palette, PictureInPicture2, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { Bell, Check, ChevronDown, ChevronLeft, ChevronRight, Cpu, Download, GraduationCap, HardDrive, Languages, ListOrdered, Loader2, Mic, Palette, PictureInPicture2, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { t } from '../lib/i18n.ts'
 import { useStore } from '../lib/store.ts'
 import { settings, applyTheme, READER_SCALES, stepReaderScale, type Theme, type LegacyTheme } from '../lib/settings.ts'
@@ -15,7 +16,7 @@ import { PresentationSearch } from '../lib/presentation-search.tsx'
 import { launchPresentation } from '../lib/presentation-host.tsx'
 import { pronEntries, savePronEntries, type PronEntry } from '../lib/pronounce.ts'
 
-const VERSION = '1.4.294'
+const VERSION = '1.4.295'
 
 /** Running inside the Logos Android app (its WebView has no browser voices, and its storage is the app's own). */
 const IN_APP = /LogosAndroid/.test(navigator.userAgent)
@@ -25,7 +26,7 @@ const IN_APP = /LogosAndroid/.test(navigator.userAgent)
  *  live in the shell; the Settings card reads them through these
  *  doors. The types and the name ladder live in lib/notif.ts, where
  *  the reader shares them. */
-import { notifDroid, streamKey, streamKeysFor, streamName, type NotifCensus, type NotifDump } from '../lib/notif.ts'
+import { appIcon, filterCensus, notifDroid, streamKey, streamKeysFor, streamName, type NotifCensus, type NotifDump } from '../lib/notif.ts'
 
 /**
  * 1.4.62: one card per topic, each with its icon — Settings used to scatter
@@ -281,6 +282,10 @@ export function SettingsPage() {
   // name as typed, saved on its Save.
   const [streamEdit, setStreamEdit] = useState<string | null>(null)
   const [streamDraft, setStreamDraft] = useState('')
+  // The app picker's own page (1.4.295, Oscar): the card's endless
+  // list became a row that opens it; its search narrows the census.
+  const [appPickerOpen, setAppPickerOpen] = useState(false)
+  const [appQuery, setAppQuery] = useState('')
   useEffect(() => {
     if (!IN_APP) return
     const pull = () => {
@@ -705,27 +710,14 @@ export function SettingsPage() {
           </div>
         )}
         {IN_APP && st.notifListen && (
-          <div className="list-row">
+          <button type="button" className="list-row tappable" onClick={() => setAppPickerOpen(true)}>
             <div className="grow">
-              <div className="t">{t('Apps')}</div>
-              <div className="d">{t('Only the apps you turn on are recorded and read. The rest leave only their name in this list.')}</div>
+              <div className="t">{t('Choose apps')}</div>
+              <div className="d">{st.notifApps.length ? t('{n} chosen', { n: st.notifApps.length }) : t('None chosen yet')}</div>
             </div>
-          </div>
+            <ChevronRight size={18} />
+          </button>
         )}
-        {IN_APP && st.notifListen && notifCensus.length === 0 && (
-          <div className="list-row">
-            <div className="grow"><div className="d">{t('No app has notified you yet.')}</div></div>
-          </div>
-        )}
-        {IN_APP && st.notifListen && notifCensus.map((c) => (
-          <div className="list-row" key={c.pkg}>
-            <div className="grow">
-              <div className="t">{c.app || c.pkg}</div>
-              <div className="d">{c.at ? new Date(c.at).toLocaleTimeString() : ''}</div>
-            </div>
-            <Switch label={c.app || c.pkg} on={st.notifApps.includes(c.pkg)} onChange={(v) => settings.set({ notifApps: v ? [...st.notifApps, c.pkg] : st.notifApps.filter((p) => p !== c.pkg) })} />
-          </div>
-        ))}
         {IN_APP && st.notifListen && notifStreams.length > 0 && (
           <div className="list-row">
             <div className="grow">
@@ -870,6 +862,44 @@ export function SettingsPage() {
       </SetCard>
       </section>
       </div>
+      {IN_APP && appPickerOpen && createPortal((
+        <div className="picker-page" role="dialog" aria-label={t('Applications')}>
+          <div className="picker-h">
+            <button type="button" className="icon-btn" aria-label={t('Back')} onClick={() => setAppPickerOpen(false)}><ChevronLeft size={22} /></button>
+            <div className="grow">
+              <div className="picker-title">{t('Applications')}</div>
+              <div className="d">{st.notifApps.length ? t('{n} chosen', { n: st.notifApps.length }) : t('None chosen yet')}</div>
+            </div>
+          </div>
+          <p className="picker-line">{t('Only the apps you turn on are recorded and read. The rest leave only their name in this list.')}</p>
+          <div className="picker-search">
+            <Search size={17} />
+            <input value={appQuery} onChange={(e) => setAppQuery(e.target.value)} placeholder={t('Search apps')} aria-label={t('Search apps')} />
+          </div>
+          <div className="picker-list">
+            {filterCensus(notifCensus, appQuery).map((c) => {
+              const icon = appIcon(c.pkg)
+              const label = c.app || c.pkg
+              return (
+                <div className="list-row" key={c.pkg}>
+                  {icon ? <img className="app-ic" src={icon} alt="" /> : <span className="app-ic app-ic-mono">{(label || '?').slice(0, 1).toUpperCase()}</span>}
+                  <div className="grow">
+                    <div className="t">{label}</div>
+                    <div className="d">{c.app && c.app !== c.pkg ? `${c.pkg} · ` : ''}{c.at ? new Date(c.at).toLocaleTimeString() : ''}</div>
+                  </div>
+                  <Switch label={label} on={st.notifApps.includes(c.pkg)} onChange={(v) => settings.set({ notifApps: v ? [...st.notifApps, c.pkg] : st.notifApps.filter((p) => p !== c.pkg) })} />
+                </div>
+              )
+            })}
+            {notifCensus.length === 0 && (
+              <div className="list-row"><div className="grow"><div className="d">{t('No app has notified you yet.')}</div></div></div>
+            )}
+            {notifCensus.length > 0 && filterCensus(notifCensus, appQuery).length === 0 && (
+              <div className="list-row"><div className="grow"><div className="d">{t('No app matches your search.')}</div></div></div>
+            )}
+          </div>
+        </div>
+      ), document.body)}
       <div className="set-version" data-present="set-version">{t('Version {v}', { v: VERSION })}</div>
     </div>
   )

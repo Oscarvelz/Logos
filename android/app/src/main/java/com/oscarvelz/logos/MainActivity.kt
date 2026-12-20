@@ -1027,6 +1027,22 @@ class MainActivity : Activity() {
          *  No texts ride in it, by design. */
         @JavascriptInterface fun bubbleNotifCensus(): String = NotifStore.census(this@MainActivity)
 
+        /** An app's icon for the picker page (1.4.295): the icon is
+         *  drawn at 96px and handed over as base64 PNG; an empty
+         *  string means no icon came, and the page stands a
+         *  monogram in its place. */
+        @JavascriptInterface fun bubbleAppIcon(pkg: String): String = runCatching {
+            val d = packageManager.getApplicationIcon(pkg)
+            val size = 96
+            val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(bmp)
+            d.setBounds(0, 0, size, size)
+            d.draw(canvas)
+            val out = java.io.ByteArrayOutputStream()
+            bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+            android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+        }.getOrDefault("")
+
         /** The ear's interlude (1.4.294): when a device-voice
          *  session is sounding, the notification is spoken by the
          *  shell's own interlude speaker, which pauses the session

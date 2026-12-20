@@ -6,6 +6,12 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The ear names the apps it may hear (1.4.295, Oscar): Android
+         hides other apps' labels from an app that cannot see them,
+         and the picker fell back to raw package names (com.whatsapp)
+         he could not read. Logos is sideloaded; seeing every package
+         is what the app picker is for. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- The floating bubble (shell android-18): drawn over other apps, only when Oscar switches it on. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />

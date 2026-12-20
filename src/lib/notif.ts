@@ -37,6 +37,7 @@ export type NotifDroid = {
   bubbleNotifCensus?: () => string
   bubbleNotifSay?: (json: string) => void
   bubbleNotifSayState?: () => string
+  bubbleAppIcon?: (pkg: string) => string
 }
 
 export const notifDroid = () => (window as unknown as { LogosAndroid?: NotifDroid }).LogosAndroid
@@ -176,4 +177,29 @@ export function newSpeech(d: NotifDump, prev: SpokenMark | undefined, chatName: 
   const text = head && body && body !== head ? `${head}. ${body}` : body || head
   const truncated = (d.bigText ?? '').length >= TEXT_CAP || (d.text ?? '').length >= TEXT_CAP || body.length >= TEXT_CAP
   return { lines: text ? [text] : [], mark, truncated }
+}
+
+/** The picker page's search (1.4.295): the census narrowed by what
+ *  he types, matched against the app's name and its package alike,
+ *  so an app he knows by either name can be found. An empty query
+ *  leaves the census whole, newest first as the shell keeps it. */
+export function filterCensus(census: NotifCensus[], query: string): NotifCensus[] {
+  const q = query.trim().toLowerCase()
+  if (!q) return census
+  return census.filter((c) => (c.app || '').toLowerCase().includes(q) || (c.pkg || '').toLowerCase().includes(q))
+}
+
+const iconCache = new Map<string, string>()
+
+/** An app's icon as a data URL, asked of the shell once and kept
+ *  (1.4.295). An empty string means no icon came; the picker stands
+ *  a monogram in its place. */
+export function appIcon(pkg: string): string {
+  const hit = iconCache.get(pkg)
+  if (hit !== undefined) return hit
+  let raw = ''
+  try { raw = notifDroid()?.bubbleAppIcon?.(pkg) ?? '' } catch { raw = '' }
+  const url = raw ? `data:image/png;base64,${raw}` : ''
+  iconCache.set(pkg, url)
+  return url
 }

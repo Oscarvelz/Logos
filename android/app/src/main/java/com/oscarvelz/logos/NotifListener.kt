@@ -150,13 +150,22 @@ object NotifStore {
             val prefs = c.getSharedPreferences(DUMP_PREFS, Context.MODE_PRIVATE)
             val arr = JSONArray(prefs.getString(CENSUS_KEY, "[]"))
             var count = 1
+            var best = app
             val kept = JSONArray()
             for (i in 0 until arr.length()) {
                 val old = arr.getJSONObject(i)
-                if (old.optString("pkg") == pkg) count = old.optInt("count") + 1 else kept.put(old)
+                if (old.optString("pkg") == pkg) {
+                    count = old.optInt("count") + 1
+                    // The best name ever known stands (1.4.295): a
+                    // resolved label is never replaced by the raw
+                    // package, and a raw entry heals the first time
+                    // a resolved label arrives for it.
+                    val oldApp = old.optString("app")
+                    if (best == pkg && oldApp.isNotEmpty() && oldApp != pkg) best = oldApp
+                } else kept.put(old)
             }
             val out = JSONArray()
-            out.put(JSONObject().put("pkg", pkg).put("app", app).put("at", at).put("count", count))
+            out.put(JSONObject().put("pkg", pkg).put("app", best).put("at", at).put("count", count))
             for (i in 0 until kept.length()) {
                 if (out.length() >= MAX_CENSUS) break
                 out.put(kept.getJSONObject(i))
