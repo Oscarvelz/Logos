@@ -140,7 +140,13 @@ export function applyPron(text: string, lang?: Lang): string {
   for (const e of [...list].sort((a, b) => b.from.length - a.from.length)) {
     const from = e.from.trim()
     if (!from) continue
-    const key = from.toLowerCase()
+    // Variation selectors are invisible ink (1.4.289): ❄ and ❄️
+    // (the same sign with U+FE0F) are one sign to the eye and the
+    // ear but two different strings — an entry typed in one form
+    // silently never matched a text carrying the other. Keys are
+    // therefore compared with the selectors stripped, on both
+    // sides of the match.
+    const key = from.replace(/[\uFE0E\uFE0F]/g, '').toLowerCase()
     const held = byLower.get(key)
     // A twin scoped to THIS segment's language outranks the unscoped
     // twin for the same word, whichever was stored first (R3-T7-2):
@@ -151,7 +157,10 @@ export function applyPron(text: string, lang?: Lang): string {
     if (!held || (held.lang === undefined && e.lang !== undefined)) byLower.set(key, e)
   }
   if (!byLower.size) return text
-  const alt = [...byLower.values()].map((e) => esc(e.from.trim())).join('|')
+  // Each key's pattern tolerates a variation selector after any
+  // of its characters (1.4.289), so the entry matches whichever
+  // form of the sign the copied text happens to carry.
+  const alt = [...byLower.values()].map((e) => [...e.from.trim().replace(/[\uFE0E\uFE0F]/g, '')].map((ch) => esc(ch) + '(?:\\uFE0E|\\uFE0F)?').join('')).join('|')
   // Whole word (M-42, widened by R2-T7-3): a boundary is where a word
   // truly begins or ends — and several marks JOIN rather than divide.
   // An apostrophe or underscore is part of a word ("don't", "O'Brien",
@@ -191,7 +200,7 @@ export function applyPron(text: string, lang?: Lang): string {
     ),
     (m, _g, offset: number, full: string) => {
       if (joinedByPeriod(full, offset, offset + m.length)) return m
-      const to = byLower.get(m.toLowerCase())?.to
+      const to = byLower.get(m.replace(/[\uFE0E\uFE0F]/g, '').toLowerCase())?.to
       return to === undefined ? m : matchCase(m, to)
     },
   )

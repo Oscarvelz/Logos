@@ -1,3 +1,16 @@
+# Logos 1.4.289 — The snowflake's invisible ink (Oscar, 2026-12-19) — web only
+
+Oscar used Pronunciation for the first time, to teach Logos his two circle names, and it did not fully work; re-copying the text changed nothing. His dictionary, from his screenshot: 🔥 → "Fire" (es), "Círculo 🔥" → "Círculo de fuego" (es), "Círculo de 🔥" → "Wheel fire" (en), "Círculo ❄️" → "Wheel ice" (en). I ran that exact dictionary through applyPron on a probe before touching anything. Three failures, of two kinds:
+
+- ONE IS THE APP'S. The snowflake he typed carries a variation selector (❄️ = U+2744 U+FE0F); a copied text may carry the bare sign (❄, U+2744 alone). Same sign to the eye and the ear, different string to the matcher — the entry silently never fired. Fixed in pronounce.ts: keys are compared with U+FE0E/U+FE0F stripped on both sides, and each key's pattern tolerates a selector after any of its characters, so an entry matches whichever form the text carries. Bench test/wave289-pronounce.ts (11 legs) covers his four entries both ways, a bare-entry/selector-in-text pair, and the plain-word guards.
+- TWO ARE THE DICTIONARY'S OWN SHAPE, and the delivery tells him plainly: in Spanish he taught only the fire readings. "Círculo de 🔥" in a Spanish text has no Spanish entry, so the bare-🔥 entry fired inside it — "Círculo de Fire" — and "Círculo ❄️" has no Spanish reading at all. The app obeyed the dictionary exactly. The two entries to add are named in the delivery; the bench proves that with them added, the longest name wins over the bare sign inside it and both names land whole in Spanish.
+
+Re-copying could never have helped: both failures are deterministic, not staleness — the render cache keys on the spoken string and was innocent.
+
+Web only: the dictionary speaks in the page (speakable → applyPron); no shell change, no APK. Oscar closes Logos completely and reopens.
+
+## Presentation impact
+None: no surface, text or setting. No relay.
 # Logos 1.4.288 — The jewel stands still while its window deploys (Oscar, 2026-12-19)
 
 Oscar's verdict on 287: it is nearly there — the window now deploys almost without a problem. One mover remained: when he taps the bubble to deploy the panel, the bubble itself moves along with the window. Only the window should deploy; the floating player should stay still. It reads as a glitch.
