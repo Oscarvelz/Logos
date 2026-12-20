@@ -2183,6 +2183,15 @@ class BubbleService : Service() {
         // the jumps take the 34 seats at the ends, the track keys
         // the 42 seats beside the toggle — so the row's footprint
         // never changes when the line arrives or leaves.)
+        // (1.4.299, Oscar, his close-up of the queue shape: the 15
+        // and 30 keys read too small next to the player — «make
+        // the 15 and 30 seconds icon be bigger, not as much as the
+        // player, but more proportional next to it». The jumps rise
+        // one rank in both shapes and their neighbours settle one,
+        // so the design still sums to the same 206: normal shape
+        // 30 / 46 / 54 / 46 / 30, queue shape 40 / 36 / 54 / 36 /
+        // 40. The rank stands — toggle largest, jumps second —
+        // only the distances close.)
         val design = dp(34 + 42 + 54 + 42 + 34)
         var gap = dp(10)
         var avail = inner - gap * 4
@@ -2197,9 +2206,9 @@ class BubbleService : Service() {
             view.layoutParams = lp
         }
         if (transportQueueMode) {
-            seat(ctlPrev, 34, false); seat(ctlTrackPrev, 42, false); seat(tog, 54, false); seat(ctlTrackNext, 42, false); seat(ctlNext, 34, true)
+            seat(ctlPrev, 40, false); seat(ctlTrackPrev, 36, false); seat(tog, 54, false); seat(ctlTrackNext, 36, false); seat(ctlNext, 40, true)
         } else {
-            seat(ctlSlow, 34, false); seat(ctlPrev, 42, false); seat(tog, 54, false); seat(ctlNext, 42, false); seat(ctlFast, 34, true)
+            seat(ctlSlow, 30, false); seat(ctlPrev, 46, false); seat(tog, 54, false); seat(ctlNext, 46, false); seat(ctlFast, 30, true)
         }
     }
 
@@ -3870,16 +3879,22 @@ class BubbleService : Service() {
                 override fun onDraw(cv: android.graphics.Canvas) {
                     super.onDraw(cv)
                     val ink = if (isPressed) c["gold"]!! else c["ink"]!!
+                    // The glyph grows with its seat (1.4.299): the
+                    // drawing was settled at the 42 dp seat (180–
+                    // 182); a larger seat scales arrow, head and
+                    // number by the same step, a smaller one never
+                    // shrinks them below the settled size.
+                    val gk = (minOf(width, height) / (42f * resources.displayMetrics.density)).coerceIn(1f, 1.12f)
                     val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                         color = ink; style = android.graphics.Paint.Style.STROKE
-                        strokeWidth = dp(2).toFloat(); strokeCap = android.graphics.Paint.Cap.ROUND
+                        strokeWidth = dp(2).toFloat() * gk; strokeCap = android.graphics.Paint.Cap.ROUND
                     }
                     val cx = width / 2f; val cy = height / 2f
                     // The arrow itself a breath smaller (1.4.180,
                     // Oscar: «just a little bit, perhaps 8% or
                     // 10%»): the arc's radius and the head scale by
                     // 0.9; the disc and the number keep their size.
-                    val r = dp(9).toFloat()
+                    val r = dp(9).toFloat() * gk
                     val sec = prefs(this@BubbleService).getInt(if (dir < 0) "jump_b" else "jump_f", if (dir < 0) 15 else 30)
                     // The glyph as Oscar's reference draws it
                     // (1.4.173, correcting 172 at his verdict — «las
@@ -3905,7 +3920,7 @@ class BubbleService : Service() {
                     // triangle — one closed shape.
                     val txv = Math.cos(tang).toFloat(); val tyv = Math.sin(tang).toFloat()
                     val dens = resources.displayMetrics.density
-                    val tipX = hx + txv * 4.1f * dens; val tipY = hy + tyv * 4.1f * dens
+                    val tipX = hx + txv * 4.1f * dens * gk; val tipY = hy + tyv * 4.1f * dens * gk
                     // The base is CENTERED on the arc's end (1.4.174,
                     // Oscar: «la cabeza está demasiado arriba… el
                     // círculo no se centra en el centro de la base»):
@@ -3914,7 +3929,7 @@ class BubbleService : Service() {
                     // riding above it.
                     val bcx = hx; val bcy = hy
                     val pxv = -tyv; val pyv = txv
-                    val hw = 3.8f * dens
+                    val hw = 3.8f * dens * gk
                     val head = android.graphics.Path()
                     head.moveTo(tipX, tipY)
                     head.lineTo(bcx + pxv * hw, bcy + pyv * hw)
@@ -3930,9 +3945,9 @@ class BubbleService : Service() {
                     // (1.4.182, Oscar: «Again, make the numbers
                     // smaller» — one more step of the same size:
                     // 10 → 9 dp, the lift in step again.)
-                    p.textSize = 9f * dens; p.textAlign = android.graphics.Paint.Align.CENTER
+                    p.textSize = 9f * dens * gk; p.textAlign = android.graphics.Paint.Align.CENTER
                     p.typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
-                    cv.drawText(sec.toString(), cx, cy + 3.2f * dens, p)
+                    cv.drawText(sec.toString(), cx, cy + 3.2f * dens * gk, p)
                 }
                 override fun drawableStateChanged() { super.drawableStateChanged(); invalidate() }
             }

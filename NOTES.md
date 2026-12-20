@@ -1,3 +1,39 @@
+1.4.299 — THE JUMP KEYS TAKE THEIR PROPER SIZE NEXT TO THE PLAYER
+(Oscar, 2026-12-20, his close-up photo of the panel's transport:
+«For this secondary player, make the 15 and 30 seconds icon be
+bigger, not as much as the player, but more proportional next to
+it.»)
+
+WHAT THE PHOTO SHOWS
+His crop of the floating panel's transport: the 15 and 30 keys
+small at the toggle's sides, the WhatsApp queue row beneath. In
+the queue shape (1.4.205) the jump keys sit at the END seats at
+34 dp against the toggle's 54 — the rank 1.4.179 gave the SPEED
+keys, not the jumps — and their glyph is drawn at fixed sizes
+inside whatever seat they get, so the key reads smaller still.
+
+THE CURE (fitControls' proportions, footprint untouched)
+- Queue shape: the jumps rise 34 → 40 and the track keys settle
+  42 → 36. Normal shape: the jumps rise 42 → 46 and the speed
+  keys settle 34 → 30. Both rows still sum to the same 206 dp
+  design, so the fit law of 1.4.113 (gaps give first, then the
+  keys scale together, nothing ever cropped) and the footprint
+  law of 1.4.205 stand exactly as they were. The toggle keeps 54
+  and the exact center; the rank stands too — toggle largest,
+  jumps second, the rest third — only the distances close.
+- The jump glyph grows with its seat: jumpBtn's drawing now
+  scales by the view's seated size over the 42 dp it was settled
+  at, never below it (the glyph of 180–182 stands untouched at
+  42), so at 46 the arrow and its number grow the same step as
+  the disc, and at 40 the disc grows while the glyph keeps its
+  settled size. One key, one proportion, every shape.
+
+THE BOUND
+Shell-drawn: no page bench can paint the panel. CI's compile is
+the gate here and Oscar's phone the judge — the keys must read
+bigger beside the player, in both shapes, with nothing cropped
+at his narrowest reader width.
+
 1.4.298 — The line governs itself, and every track says where
 it comes from (Oscar, 2026-12-20 14:49, on live 296). Two
 reports: «el texto ya dejó de reproducir automáticamente cuando
