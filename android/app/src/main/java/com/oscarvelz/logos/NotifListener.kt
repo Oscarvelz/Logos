@@ -138,7 +138,12 @@ class NotifListener : NotificationListenerService() {
             dump.put("nid", sbn.id)
             dump.put("tag", sbn.tag ?: "")
             dump.put("groupKey", sbn.groupKey ?: "")
-            dump.put("sortKey", sbn.sortKey ?: "")
+            // The spec asked for sortKey too: it is not public API at
+            // compileSdk 34 (CI runs 187/188, unresolved reference).
+            // The notification's own key stands in its place — public
+            // since API 20, stable per notification, and it encodes
+            // package, id, tag and user in one string.
+            dump.put("key", runCatching { sbn.key ?: "" }.getOrDefault(""))
             dump.put("channel", runCatching { n.channelId ?: "" }.getOrDefault(""))
             dump.put("shortcut", runCatching { n.shortcutId ?: "" }.getOrDefault(""))
             dump.put("category", n.category ?: "")
