@@ -185,13 +185,52 @@ export type Speech = { lines: string[]; mark: SpokenMark; truncated: boolean }
  * speaks nothing — and each message keeps its sender's name when
  * the sender is not the chat itself. A plain dump speaks its title
  * and text when their signature has changed. The returned mark is
- * the dump's current state, spoken or not.
+ * the dump's current state, spoken or not. Over both roads stands
+ * the longest-text rule (1.4.308): the ear reads the longest text
+ * the notification carries — the plain fields measured against
+ * each other, and a lone chat-form message measured against
+ * them, so a message the poster cut in one field is read whole
+ * from the field that kept it.
  */
 export function newSpeech(d: NotifDump, prev: SpokenMark | undefined, chatName: string | null): Speech {
   const msgs = d.messages ?? []
+  // The longest text the notification carries (Oscar's ruling,
+  // 2026-12-20, over his Muse notice: the ear read him the
+  // short version of an incoming message, «no todo el
+  // mensaje, como me gustaría»). The plain fields are measured
+  // against each other, not preferred blind: the longer of
+  // bigText and text is the plain body.
+  const bt = (d.bigText ?? '').trim()
+  const tx = (d.text ?? '').trim()
+  const plainBody = bt.length >= tx.length ? bt : tx
   if (msgs.length > 0) {
     const seen = prev && prev.msgs <= msgs.length ? prev.msgs : 0
     const fresh = msgs.slice(seen)
+    const freshTexts = fresh.map((m) => (m.text ?? '').trim()).filter(Boolean)
+    // A lone message cut in chat form while a plain field kept
+    // it whole: the notification in his screenshot wore a Reply
+    // button (chat form) and its message died at 199 characters
+    // mid-word, while the message itself ran 481. When the
+    // notification carries ONE message in all and the plain
+    // body carries that message and more besides, the fuller
+    // self of the notification is the plain field — speak it,
+    // with the mark carrying the message count so nothing
+    // repeats. A real chat keeps its own road untouched,
+    // tail included: the notif308 battery caught an early form
+    // of this rule stealing a chat update whose long field
+    // merely contained the new message's words, so the rule
+    // stands on the notification's whole message count, never
+    // on the fresh tail's.
+    if (msgs.length === 1 && freshTexts.length === 1 && plainBody.length > freshTexts[0].length && plainBody.includes(freshTexts[0])) {
+      const mark: SpokenMark = { sig: sigOf(d), msgs: msgs.length }
+      if (prev && prev.sig === mark.sig && prev.msgs >= msgs.length) return { lines: [], mark, truncated: false }
+      if (isCountOnly(plainBody)) return { lines: [], mark, truncated: false }
+      const app = (d.app ?? '').trim()
+      const title = (d.title ?? '').trim()
+      const head = title && title !== app ? title : ''
+      const text = head && plainBody !== head ? `${head}. ${plainBody}` : plainBody || head
+      return { lines: text ? [text] : [], mark, truncated: plainBody.length >= TEXT_CAP }
+    }
     const lines = fresh
       .map((m) => {
         const text = (m.text ?? '').trim()
@@ -207,14 +246,14 @@ export function newSpeech(d: NotifDump, prev: SpokenMark | undefined, chatName: 
   if (prev && prev.sig === mark.sig) return { lines: [], mark, truncated: false }
   const app = (d.app ?? '').trim()
   const title = (d.title ?? '').trim()
-  const body = (d.bigText || d.text || '').trim()
+  const body = plainBody
   // The count fence (Oscar, 2026-12-20): a notification whose
   // payload is only the accumulated count speaks nothing —
   // neither the count alone nor the name wearing it.
   if (isCountOnly(body) || (!body && isCountOnly(title))) return { lines: [], mark, truncated: false }
   const head = title && title !== app ? title : ''
   const text = head && body && body !== head ? `${head}. ${body}` : body || head
-  const truncated = (d.bigText ?? '').length >= TEXT_CAP || (d.text ?? '').length >= TEXT_CAP || body.length >= TEXT_CAP
+  const truncated = body.length >= TEXT_CAP
   return { lines: text ? [text] : [], mark, truncated }
 }
 

@@ -1,3 +1,30 @@
+1.4.308 — THE EAR READS THE LONGEST TEXT (Oscar's report
+and sí, 2026-12-20; page-only)
+
+«Muse lee la versión corta del mensaje que entra, no todo
+el mensaje, como me gustaría.» His 22:28 Muse notice died
+at 199 characters mid-word while the message ran 481; our
+caps are 4,000. The seat, read firsthand (and an imprecise
+claim of mine corrected to him the same night): the reader
+never compared lengths — the plain road preferred bigText
+blind, and a chat-form notification spoke only its
+messages, never looking at the plain fields. His notice
+wears a Reply button (chat form), so its cut message rode
+the messages road while another field could carry it
+whole. The cure: the plain body is the longer of bigText
+and text; a notification carrying ONE message in all whose
+plain body carries that message and more besides speaks
+the plain body, the mark carrying the message count; the
+count fence stands on the chosen body. A real chat keeps
+its road untouched, tail included — the battery caught the
+rule's first form (standing on the fresh tail) stealing a
+chat update, and the rule now stands on the whole message
+count. Proof: test/notif308.ts 10/10; the ear bench with a
+Muse-shaped dump queued one track with the whole 481,
+ending «con tus datos reales.». Bound, his to know: a
+poster that cuts in every field leaves nothing to recover;
+the cure covers every field the notification does carry.
+
 1.4.307 — THE ADDED LIGHT, DONE RIGHT (Oscar's verdict over
 the delivered 306 Create photo, 2026-12-20; page-only)
 
