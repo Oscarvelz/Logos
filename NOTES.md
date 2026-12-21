@@ -1,3 +1,25 @@
+1.4.307 — THE ADDED LIGHT, DONE RIGHT (Oscar's verdict over
+the delivered 306 Create photo, 2026-12-20; page-only)
+
+«Hay quiebres del agregado. Hazlo bien, muse. Le falta. Y
+se ve blanco.» The 55% step given to Create in 306 rode as
+the border's own top color: at each corner the leaned color
+stopped dead against the quiet side line (a break at both
+corners of both trays), and the lean, mixed from the neutral
+house line, carried no warmth, so at 1px over the dark
+ground it read white. The cure, in Create's own dress: the
+border goes back to one quiet line all around; the top
+light becomes light instead of paint — a gradient laid over
+the top edge that is born and dies before the corners (the
+premium divider's manner; insets of 18px, full tint between
+22% and 78%), toned as the text color mixed 42% into the
+house line, toward the text but held down by the line's own
+warmth, so nothing turns the corner and nothing reads
+white. The old full-width inset white hairline leaves with
+it. Settings' fillet untouched (gold-based, inset, its photo
+approved). Gates: tsc clean, presentation suites and both
+fences green; CSS-only, the battery does not read styles.
+
 1.4.306 — THE HEADER'S YELLOW, CREATE IN THE PLAYER'S FAMILY,
 AND THE COUNT NEVER SPOKEN (Oscar, three rulings across the
 night of 2026-12-20, after 1.4.305 landed; page-only)

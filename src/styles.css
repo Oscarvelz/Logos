@@ -1107,8 +1107,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
    (his word the same night: «dale un paso similar a Crear
    para sus ventanas. Sin copiar el de Ajustes»): no gold, no
    fillet; the hairline's top side alone leans toward the
-   text while its sides and bottom keep the house line. */
-[data-theme='cyberpunk'] .create-tray { position: relative; overflow: hidden; background: var(--surface); border-color: var(--line); border-top-color: color-mix(in srgb, var(--text) 55%, var(--line)); border-radius: 16px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 1px 2px rgba(0, 0, 0, .35); }
+   text while its sides and bottom keep the house line.
+   That first form — the leaned color as the border's own top
+   color — broke at the corners against the quiet sides and
+   read white (Oscar, over the delivered 306 photo: «hay
+   quiebres del agregado. Hazlo bien. Le falta. Y se ve
+   blanco»). The 307 cure: the border goes back to one quiet
+   line all around, and the top light becomes light, not
+   paint — a gradient that is born and dies before the
+   corners (the premium divider's manner), in a warm low tone
+   mixed toward the text but held down by the tray's own
+   line, so nothing hard turns the corner and nothing reads
+   white. */
+[data-theme='cyberpunk'] .create-tray { position: relative; overflow: hidden; background: var(--surface); border-color: var(--line); border-radius: 16px; box-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+[data-theme='cyberpunk'] .create-tray::after { content: ''; position: absolute; top: 0; left: 18px; right: 18px; height: 1px; pointer-events: none; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--text) 42%, var(--line)) 22%, color-mix(in srgb, var(--text) 42%, var(--line)) 78%, transparent); }
 [data-theme='cyberpunk'] .create-tray::before { content: ''; position: absolute; inset: -40% -20% auto; height: 70%; background: radial-gradient(closest-side, var(--accent-soft), transparent); opacity: .9; pointer-events: none; }
 [data-theme='cyberpunk'] .create-tray > * { position: relative; }
 [data-theme='cyberpunk'] .create-tray-label { color: color-mix(in srgb, var(--text) 92%, transparent); }
