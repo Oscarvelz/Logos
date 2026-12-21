@@ -4,6 +4,7 @@ import { exportBackup, importBackup, BackupImportError } from '../lib/backup.ts'
 import { Bell, CalendarClock, Check, ChevronDown, ChevronLeft, ChevronRight, Cpu, Download, GraduationCap, HardDrive, History, Languages, ListOrdered, Loader2, Mic, Palette, PictureInPicture2, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { formatDuration } from '../lib/text.ts'
 import { statsDays, summarizeStats, historyByMonth } from '../lib/listen-stats.ts'
+import { useBackPage } from '../lib/backpage.ts'
 import { t } from '../lib/i18n.ts'
 import { useStore } from '../lib/store.ts'
 import { settings, applyTheme, READER_SCALES, stepReaderScale, type Theme, type LegacyTheme } from '../lib/settings.ts'
@@ -18,7 +19,7 @@ import { PresentationSearch } from '../lib/presentation-search.tsx'
 import { launchPresentation } from '../lib/presentation-host.tsx'
 import { pronEntries, savePronEntries, type PronEntry } from '../lib/pronounce.ts'
 
-const VERSION = '1.4.303'
+const VERSION = '1.4.304'
 
 /** Running inside the Logos Android app (its WebView has no browser voices, and its storage is the app's own). */
 const IN_APP = /LogosAndroid/.test(navigator.userAgent)
@@ -290,6 +291,12 @@ export function SettingsPage() {
   const [appPickerOpen, setAppPickerOpen] = useState(false)
   const [registerOpen, setRegisterOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
+  // Each separate page owns its back key (1.4.304, Oscar's
+  // general law): back folds the page and lands exactly where
+  // it was opened from, never walks off to another surface.
+  const closeAppPicker = useBackPage(appPickerOpen, () => setAppPickerOpen(false))
+  const closeRegister = useBackPage(registerOpen, () => setRegisterOpen(false))
+  const closeHistory = useBackPage(historyOpen, () => setHistoryOpen(false))
   const [yearFold, setYearFold] = useState<Record<number, boolean>>({})
   const [appQuery, setAppQuery] = useState('')
   useEffect(() => {
@@ -882,7 +889,7 @@ export function SettingsPage() {
       {IN_APP && appPickerOpen && createPortal((
         <div className="picker-page" role="dialog" aria-label={t('Applications')}>
           <div className="picker-h">
-            <button type="button" className="icon-btn" aria-label={t('Back')} onClick={() => setAppPickerOpen(false)}><ChevronLeft size={22} /></button>
+            <button type="button" className="icon-btn" aria-label={t('Back')} onClick={closeAppPicker}><ChevronLeft size={22} /></button>
             <div className="grow">
               <div className="picker-title">{t('Applications')}</div>
               <div className="d">{st.notifApps.length ? t('{n} chosen', { n: st.notifApps.length }) : t('None chosen yet')}</div>
@@ -966,7 +973,7 @@ export function SettingsPage() {
       {IN_APP && historyOpen && createPortal((
         <div className="picker-page" role="dialog" aria-label={t('Listening history')}>
           <div className="picker-h">
-            <button type="button" className="icon-btn" aria-label={t('Back')} onClick={() => setHistoryOpen(false)}><ChevronLeft size={22} /></button>
+            <button type="button" className="icon-btn" aria-label={t('Back')} onClick={closeHistory}><ChevronLeft size={22} /></button>
             <div className="grow">
               <div className="picker-title">{t('Listening history')}</div>
               <div className="d">{t('By years and months')}</div>
@@ -1029,7 +1036,7 @@ export function SettingsPage() {
       {IN_APP && registerOpen && createPortal((
         <div className="picker-page" role="dialog" aria-label={t('Notification register')}>
           <div className="picker-h">
-            <button type="button" className="icon-btn" aria-label={t('Back')} onClick={() => setRegisterOpen(false)}><ChevronLeft size={22} /></button>
+            <button type="button" className="icon-btn" aria-label={t('Back')} onClick={closeRegister}><ChevronLeft size={22} /></button>
             <div className="grow">
               <div className="picker-title">{t('Notification register')}</div>
               <div className="d">{notifDumps.length ? t('{n} recorded', { n: notifDumps.length }) : t('Nothing recorded yet')}</div>

@@ -1,3 +1,44 @@
+1.4.304 — BACK MEANS BACK: EVERY SEPARATE PAGE OWNS ITS BACK KEY
+(Oscar, reported live from the Faro chat, 2026-12-20: inside
+«Elegir aplicaciones», the back key sent him to the PLAYER, not
+to the Settings point he had come from — «el botón para ir
+atrás me lleva literalmente hacia atrás, no me saca». His rule,
+as a general navigation law of the app: every separate page
+returns to the exact point it was opened from.)
+
+THE MECHANISM, READ FIRSTHAND
+The three separate pages of Settings (the app picker of 295,
+the notification register of 297, the listening history of
+303) were pure state over the Settings tab: they owned no
+history entry. The shell's back key walks the WebView's own
+history (MainActivity.onBackPressed → web.goBack()), so with
+the picker standing, Back ignored it entirely and popped the
+tab's own entry — Settings gave way to the previous surface,
+the player. The on-screen arrow was innocent; the page simply
+had no deed in the history the key reads.
+
+THE CURE
+The deed the house already proved on the queue sheet (1.4.274)
+becomes a shared hook, src/lib/backpage.ts `useBackPage`: while
+a separate page stands, it owns one history entry (pushed at
+the same URL, so no route moves); the popstate folds the page
+where it stands; and the page's own back arrow calls the
+hook's closer, which takes the entry back with it — so the
+next back press starts from the true origin again. Wired to
+all three pages: picker, register, history. The routed book
+page is the router's own business and is untouched; bottom
+sheets are not separate pages and keep their manners.
+
+GATES
+tsc clean. Bench logos304 walks the defect's own road: from
+Settings, each page is opened and left both ways — the history
+back (the phone key's page-level deed) and the page's own
+arrow — and every exit is asserted to land on Settings
+standing, the page folded, the player nowhere. The shell half
+of the road (the key reaching the page's history) is the
+shell's standing design since 1.4.274 and has no bench here;
+Oscar's phone is the judge of the whole road, as always.
+
 1.4.303 — THE RECORD CARD'S HEADER, IMPROVED, AND A LISTENING
 HISTORY (Oscar, 2026-12-20, over his crop of the cured header:
 «Mejora esta parte del encabezado. Y me gustaría que añadieras
