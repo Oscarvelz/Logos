@@ -1,3 +1,85 @@
+1.4.306 — THE HEADER'S YELLOW, CREATE IN THE PLAYER'S FAMILY,
+AND THE COUNT NEVER SPOKEN (Oscar, three rulings across the
+night of 2026-12-20, after 1.4.305 landed; page-only)
+
+1. THE SETTINGS HEADER ALONE KEEPS THE YELLOW'S FULL
+INTENSITY. Over his live 305 screenshot: «Estoy pensando en
+volver a la intensidad del amarillo, pero solamente para la
+cabezera. No el contorno de las ventanas de ajuste.» The
+cluster name (Cyberpunk) speaks again in the signal yellow
+(var(--accent)); the tray's edge and the plates inside keep
+305's aged gold #d9bc30. One rule changed.
+
+2. CREATE WEARS THE PLAYER'S FAMILY DRESS. First: «Prohibido
+que las cabeceras en Crear tengan el mismo acabado que en
+ajustes» and of the neon fillet «Nada de esto. Hay que darles
+un acabado mas Premium.» Three variants photographed (A
+vidrio ahumado, B cian fino, C platino); his correction over
+them, the Listen page as evidence: «inspírate en las
+ventanas que se crean del reproductor para que se parezca a
+su familia en lugar de ser demasiado diferente». Variant D
+stands: the tray takes the player card's own paint — quiet
+surface, hairline edge, the soft radial accent glow breathing
+from the top (.player-card::before carried whole), the label
+in the family's off-white caps. Cyberpunk only. His four
+points over the D photo, all built: the editor bar dressed as
+one strip (more air; the count stands at the right of the
+buttons' line when width allows, wraps under when it does
+not — the 303 measurement stands); the count with less
+protagonism (weight 500, muted; measured rgb(172, 162,
+148)); the voice chips compacted (34 tall, 13.5 type, 7px
+gap; grid 157px against 184); the page subtitle on one line
+in both languages («Turn any text into an audio file to
+keep.» / «Convierte el texto en un archivo de audio.»,
+bench-measured at exactly one line). Then his depth point
+(«le hace falta profundidad. Las esquinas se ven muy
+round»), two variants, and his three corrections over the
+marked one, which fix the final form: the depth is lifted
+from the top only («no tiene que ser todo el borde profundo.
+Solo levántalo de arriba» — corner firmer at 16, light line
+on the top edge, glow from above, sides and bottom quiet);
+and the count moves to its own place directly under the
+text window, first in the bar, at 12px, with the buttons
+row dropped below it («pasa este texto debajo de la linea
+de texto, en su lugar. Haz el texto un poco más pequeño»).
+The bar now reads: window, count, buttons. The Settings top
+edge also took its step: over the final photo he ruled the
+top contour lacked something and should approach the text
+color without arriving; of the two measured steps (35%, 55%)
+he picked «el paso 2, al 55%» — the fillet is the aged gold
+mixed 55% toward var(--text), a clear champagne on the top
+edge alone. Create took the same step in its own dress, by
+his word («dale un paso similar a Crear para sus ventanas.
+Sin copiar el de Ajustes»): no gold, no fillet — the tray's
+top hairline alone leans 55% toward the text color, its
+sides and bottom on the house line.
+
+3. THE COUNT IS NEVER SPOKEN. His live report on the 305
+ear: three messages from a friend, each heard, and after
+each the ear announced how many had accumulated. «Estoy
+interesado solo en los mensajes y quien lo envía. No en que
+me digan cuántos se han acumulado.» Mechanism: WhatsApp posts
+a summary notification beside the real one wearing only the
+count («3 new messages»); newSpeech's plain road spoke it as
+«Alvin. 3 new messages» and every arrival rewrote it and
+spoke it again. The cure: a fence in the plain road — a body
+that is ONLY a count (EN and ES shapes) speaks nothing;
+registered, never read, the ticker's doctrine. A message
+mentioning a count still speaks; a typed count phrase still
+arrives by the messages road. Proof: test/notif306.ts 9/9;
+the ear bench (logos306ear.mjs) fed the WhatsApp-shaped pair
+and the queue received the messages and never a count track,
+even after the count was rewritten upward. Bench lesson in
+the scenario: a register set that lands before the seed
+reload finishes is wiped by the fake's document-start
+script; the bench re-sets until the register confirms.
+
+GATES: tsc clean; battery 67/70 by exit code (the 3 known
+non-runnable); presentation suites 129/129; fences exit 0.
+Photos from the built dist, dirty data:
+logos306final-shots/01-create-final.png,
+02-settings-final.png.
+
 1.4.305 — THE PREMIUM WAVE: THE TRAYS' GOLD, THE ABOUT PLATE,
 THE BAR'S END, AND THE EAR'S STAGE (Oscar, four points across
 the evening of 2026-12-20, all ruled by him from photos)

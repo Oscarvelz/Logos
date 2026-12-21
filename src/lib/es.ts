@@ -491,7 +491,7 @@ export const ES: Record<string, string> = {
   'Add some text first': 'Añade algo de texto primero',
   'Queued — it starts after the audio being made now': 'En cola: empieza tras el audio en curso',
   'Create': 'Crear',
-  'Render the whole text into an audio file you can keep.': 'Convierte todo el texto en un archivo de audio para guardar.',
+  'Turn any text into an audio file to keep.': 'Convierte el texto en un archivo de audio.',
   'What should Logos record?': '¿Qué debe grabar Logos?',
   'Text to render': 'Texto a grabar',
   'Clipboard blocked — long-press to paste': 'Portapapeles bloqueado: mantén presionado para pegar',

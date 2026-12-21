@@ -109,7 +109,7 @@ export function CreatePage() {
       <div className="page-head" data-present="create-head">
         <div>
           <h1 className="page-title">{t('Create')}</h1>
-          <p className="page-sub">{t('Render the whole text into an audio file you can keep.')}</p>
+          <p className="page-sub">{t('Turn any text into an audio file to keep.')}</p>
         </div>
       </div>
 
@@ -121,11 +121,18 @@ export function CreatePage() {
               <div className="editor">
                 <textarea ref={createTa} data-present="create-editor" value={text} onChange={(ev) => drafts.set({ create: ev.target.value })} placeholder={t('What should Logos record?')} aria-label={t('Text to render')} lang={lang} />
                 <div className="editor-bar">
+                  {/* The count stands first, directly under the
+                      text window and a step smaller; the buttons
+                      drop below it (Oscar, 2026-12-20: «pasa este
+                      texto debajo de la linea de texto, en su
+                      lugar. Haz el texto un poco más pequeño» and
+                      the buttons moved so the count sits well
+                      under the window). */}
+                  <div className="editor-meta one-line" data-present="create-meta">{t('{n} words', { n: wordCount(text).toLocaleString() })} · ≈ {formatDuration(estimateSeconds(text, st.exportSpeed))}</div>
                   <button className="icon-btn" data-present="create-paste" title={t('Paste')} aria-label={t('Paste')} onClick={async () => {
                     try { const c = await readClipboard(); if (c.trim()) drafts.set({ create: c }) } catch { toast(t('Clipboard blocked — long-press to paste')) }
                   }}><ClipboardPaste size={21} /></button>
                   <button className="btn sm ghost" data-present="create-use-listen" onClick={() => drafts.set({ create: drafts.get().listen })} disabled={!d.listen.trim()}>{t('Use Listen text')}</button>
-                  <div className="editor-meta one-line" data-present="create-meta">{t('{n} words', { n: wordCount(text).toLocaleString() })} · ≈ {formatDuration(estimateSeconds(text, st.exportSpeed))}</div>
                 </div>
               </div>
             </div>

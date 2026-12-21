@@ -514,9 +514,23 @@ button.set-card-h { width: 100%; background: none; border: 0; padding: 0; cursor
    yellow everywhere else; inside the trays the gold is aged:
    #d9bc30, saturation 69 between the antique's 58 and the
    neon's 96, the fillet fined to 2px, the tray's edge warmed,
-   and the plates inside take the same tone. */
-[data-theme='cyberpunk'] .set-cluster { border-color: color-mix(in srgb, #d9bc30 30%, var(--line)); box-shadow: inset 0 2px 0 color-mix(in srgb, #d9bc30 85%, transparent), 0 1px 2px rgba(0, 0, 0, .35); }
-[data-theme='cyberpunk'] .set-cluster-name { color: #d9bc30; }
+   and the plates inside take the same tone. The 306 wave leans
+   the top fillet toward the text color without arriving
+   (Oscar, 2026-12-20, over the 306 photo: «al contorno
+   superior parece que le hace falta algo. Quizás aproximarse
+   más al color del texto, sin llegar ahí del todo»; of the two
+   measured steps he picked «el paso 2, al 55%»): the fillet's
+   gold mixed 55% toward var(--text), still at 85% — a clear
+   champagne on the top edge alone; the border below it keeps
+   the aged gold untouched. */
+[data-theme='cyberpunk'] .set-cluster { border-color: color-mix(in srgb, #d9bc30 30%, var(--line)); box-shadow: inset 0 2px 0 color-mix(in srgb, color-mix(in srgb, var(--text) 55%, #d9bc30) 85%, transparent), 0 1px 2px rgba(0, 0, 0, .35); }
+/* The header alone keeps the yellow's full intensity (Oscar,
+   2026-12-20, over his live 305 screenshot: «volver a la
+   intensidad del amarillo, pero solamente para la cabezera.
+   No el contorno de las ventanas de ajuste»). The cluster
+   name speaks in the theme's signal yellow; the tray's edge
+   and the plates inside keep the aged gold. */
+[data-theme='cyberpunk'] .set-cluster-name { color: var(--accent); }
 [data-theme='cyberpunk'] .set-cluster .set-ic { color: #d9bc30; background: color-mix(in srgb, #d9bc30 13%, transparent); border-color: color-mix(in srgb, #d9bc30 30%, transparent); }
 .set-ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none; color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent); }
 /* The premium divider (Oscar, 2026-12-20, over his crop of the
@@ -1047,8 +1061,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
    line under the buttons, right-aligned, so the one line never
    widens the bar past the card (measured: the unwrapped row
    pushed the page body to 436px on a 390px phone). */
-.create-page .editor-bar { flex-wrap: wrap; }
-.editor-meta.one-line { flex: 1 1 100%; flex-direction: row; align-items: center; justify-content: flex-end; margin-top: 2px; font-size: 14.5px; font-weight: 600; color: var(--text); }
+.create-page .editor-bar { flex-wrap: wrap; padding: 8px 10px 10px 12px; }
+/* The Create count takes less protagonism (Oscar, 2026-12-20,
+   over the family-dress photo: «esto necesita menos
+   protagonismo») and stands in its own place (his word over
+   the depth photo the same night): directly under the text
+   window, first in the bar, a step smaller again at 12 —
+   smaller, lighter, muted; a footnote to the text, not a
+   headline. The buttons drop below it. */
+.editor-meta.one-line { flex: 1 1 100%; flex-direction: row; align-items: center; justify-content: flex-end; margin-top: 0; font-size: 12px; font-weight: 500; color: var(--muted); }
 .create-tray {
   background: color-mix(in srgb, var(--text) 4%, var(--bg));
   border: 1px solid var(--line);
@@ -1062,9 +1083,42 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   border-color: rgba(0, 229, 255, .30);
   box-shadow: inset 0 1px 0 rgba(0, 229, 255, .38), inset 0 0 24px rgba(0, 229, 255, .05), 0 1px 2px rgba(0, 0, 0, .4);
 }
-[data-theme='cyberpunk'] .create-tray { box-shadow: inset 0 3px 0 var(--accent), 0 1px 2px rgba(0, 0, 0, .35); }
-.create-voice-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.create-voice-grid .chip { width: 100%; justify-content: center; padding: 0 6px; }
+/* Create wears the PLAYER's family dress in Cyberpunk (Oscar,
+   2026-12-20, first «prohibido que las cabeceras en Crear
+   tengan el mismo acabado que en ajustes» and the neon fillet
+   rejected whole — «nada de esto» — then his correction over
+   the variants: «inspírate en las ventanas que se crean del
+   reproductor para que se parezca a su familia en lugar de ser
+   demasiado diferente»). The tray is the house card like the
+   player's: quiet surface, hairline edge, and the same soft
+   radial accent glow breathing from its top (.player-card's
+   ::before, carried over whole); its label stands in the
+   family's off-white caps, the «Seguir escuchando» voice — not
+   the Settings gold, not the signal yellow. */
+/* The tray's depth is lifted from the top only (Oscar,
+   2026-12-20, over the marked-depth variant: «no tiene que
+   ser todo el borde profundo. Solo levántalo de arriba»):
+   the corner stands firmer at 16, a light line rides the top
+   edge and the glow breathes from above, while the sides and
+   the bottom keep the quiet hairline — no deep border all
+   around, no heavy shade below. The top hairline itself takes
+   the same step the Settings fillet took — toward the text
+   color, at the same 55% — but in this family's own dress
+   (his word the same night: «dale un paso similar a Crear
+   para sus ventanas. Sin copiar el de Ajustes»): no gold, no
+   fillet; the hairline's top side alone leans toward the
+   text while its sides and bottom keep the house line. */
+[data-theme='cyberpunk'] .create-tray { position: relative; overflow: hidden; background: var(--surface); border-color: var(--line); border-top-color: color-mix(in srgb, var(--text) 55%, var(--line)); border-radius: 16px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 1px 2px rgba(0, 0, 0, .35); }
+[data-theme='cyberpunk'] .create-tray::before { content: ''; position: absolute; inset: -40% -20% auto; height: 70%; background: radial-gradient(closest-side, var(--accent-soft), transparent); opacity: .9; pointer-events: none; }
+[data-theme='cyberpunk'] .create-tray > * { position: relative; }
+[data-theme='cyberpunk'] .create-tray-label { color: color-mix(in srgb, var(--text) 92%, transparent); }
+/* The voice chips take less room (Oscar, 2026-12-20: «estos
+   hombres aquí necesitan mejor arreglo. Ocupan demasiado
+   espacio innecesariamente»): the grid's pills stand 34 tall
+   in 13.5 type on a tighter gap — the same three columns, a
+   shorter tray. */
+.create-voice-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.create-voice-grid .chip { width: 100%; justify-content: center; padding: 0 6px; height: 34px; font-size: 13.5px; }
 .create-chosen {
   display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px;
   border-radius: 16px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); background: var(--accent-soft);

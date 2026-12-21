@@ -135,6 +135,35 @@ export const TRUNCATED_LINE: Record<'en' | 'es', string> = {
 export const TEXT_CAP = 4000
 export const MSG_CAP = 2000
 
+/**
+ * A body that is ONLY a count («3 new messages», «2 mensajes
+ * nuevos», «5 messages from 2 chats») is a status, not a
+ * message (Oscar's ruling, 2026-12-20, on the live ear: he
+ * heard each of a friend's three messages, and after each one
+ * the ear told him how many had accumulated — «estoy
+ * interesado solo en los mensajes y quien lo envía. No en que
+ * me digan cuántos se han acumulado»). WhatsApp posts that
+ * count as its own summary notification beside the real one,
+ * and every arrival rewrote it, so the plain road spoke it
+ * again each time. A count-only body speaks nothing, on the
+ * same doctrine as the standing ticker: registered, never
+ * read. A real message that happens to read like a count
+ * still arrives by the messages road above, untouched.
+ */
+const COUNT_ONLY: RegExp[] = [
+  /^\d+\s+(new\s+)?(messages?|emails?|e-?mails?|notifications?)$/i,
+  /^\d+\s+(messages?|emails?|notifications?)\s+from\s+\d+\s+chats?$/i,
+  /^\d+\s+(mensajes?|correos?|notificaciones?)\s+(nuevos?|nuevas?)$/i,
+  /^\d+\s+mensajes?\s+de\s+\d+\s+chats?$/i,
+  /^you have\s+\d+\s+(new\s+)?(messages?|emails?|notifications?)$/i,
+  /^tienes\s+\d+\s+(mensajes?|correos?|notificaciones?)\s+(nuevos?|nuevas?)$/i,
+]
+
+export function isCountOnly(text: string): boolean {
+  const t = text.trim().replace(/\s+/g, ' ')
+  return COUNT_ONLY.some((re) => re.test(t))
+}
+
 function sigOf(d: NotifDump): string {
   const raw = `${d.title ?? ''}\n${d.text ?? ''}\n${d.bigText ?? ''}`
   let h = 0
@@ -179,6 +208,10 @@ export function newSpeech(d: NotifDump, prev: SpokenMark | undefined, chatName: 
   const app = (d.app ?? '').trim()
   const title = (d.title ?? '').trim()
   const body = (d.bigText || d.text || '').trim()
+  // The count fence (Oscar, 2026-12-20): a notification whose
+  // payload is only the accumulated count speaks nothing —
+  // neither the count alone nor the name wearing it.
+  if (isCountOnly(body) || (!body && isCountOnly(title))) return { lines: [], mark, truncated: false }
   const head = title && title !== app ? title : ''
   const text = head && body && body !== head ? `${head}. ${body}` : body || head
   const truncated = (d.bigText ?? '').length >= TEXT_CAP || (d.text ?? '').length >= TEXT_CAP || body.length >= TEXT_CAP
