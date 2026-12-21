@@ -413,8 +413,25 @@ export function queueNotifArrival(text: string, title: string): boolean {
   const cp = clipPlayer.get()
   const clipBusy = !!cp.key && !cp.key.startsWith('preview:') && cp.playing
   const s = listen.get()
-  const idle = !clipBusy && (!s.active || s.finished)
-  if (!currentItem() && idle) playQueueItem(item)
+  // The arrival takes a SILENT stage (1.4.305 — Oscar's live
+  // report, 2026-12-20: with the ear fully on, no notification
+  // was ever heard automatically, though the register filled).
+  // The old gate also asked for an empty head and a closed
+  // session, so two standing states silenced every arrival
+  // forever: a queue current parked unplayed, and his book
+  // session standing restored, paused, as it always stands.
+  // Neither is a sound. When nothing is sounding, the fresh
+  // voice steps in: the displaced current keeps its place in
+  // the line as a waiting item, and a book's place is safe in
+  // its own store. When something IS sounding, the arrival
+  // lines up and the finish judge brings it in. A notification
+  // already standing on the stage (still loading, sounding or
+  // paused by his hand) is not displaced by the next one: a
+  // backlog waking together speaks in order, first voice first.
+  const cur = currentItem()
+  const notifOnStage = !!cur?.notif && s.active && !s.finished && textKey(s.text) === cur.key
+  const sounding = clipBusy || s.playing
+  if (!sounding && !notifOnStage) playQueueItem(item)
   return true
 }
 

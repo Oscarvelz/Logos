@@ -132,6 +132,7 @@ export default function App() {
             <div className="brand"><BubbleMark /><a className="brand-name-link" href="#/listen" aria-label={t('Logos home')}><span className="brand-name">Logos</span></a></div>
             <div className="spacer" />
             <StatusPill />
+            <div className="topbar-fade" aria-hidden="true" />
           </header>
           <main key={route === 'book' ? location.hash : route} className="page-host" style={{ display: 'contents' }}>
             {route === 'listen' && <PresentationOffer />}

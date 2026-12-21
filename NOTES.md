@@ -1,3 +1,72 @@
+1.4.305 — THE PREMIUM WAVE: THE TRAYS' GOLD, THE ABOUT PLATE,
+THE BAR'S END, AND THE EAR'S STAGE (Oscar, four points across
+the evening of 2026-12-20, all ruled by him from photos)
+
+1. THE TRAYS' GOLD (his point 1, from the Faro chat: «Dale un
+acabado más premium a este theme para estas franjas de ajuste.
+Que preserve su color, un poco más neutro, con un acabado más
+premium»). The theme is Cyberpunk; its Settings trays printed
+the signal yellow #fcee0a flat: a 3px neon fillet and the
+cluster name in full neon. Two variants were photographed on
+the bench (antique A, champagne B); he chose A and raised its
+intensity one measured step: the tray gold is #d9bc30,
+saturation 69, between the antique's 58 and the neon's 96. The
+fillet fines to 2px, the tray's edge warms to the same tone,
+the name and the plates inside the trays take it. The theme
+keeps its signal yellow everywhere else; only the trays aged.
+
+2. THE ABOUT PLATE (his point 2: the λ app icon in miniature
+inside the «Acerca de Logos» plate, «no se ve bien así»). A
+26px picture floated in the plate the 303 format stretched
+tall. A plate holds a mark, never a picture: the plate now
+carries the λ itself as its glyph, display voice, theme colour
+— the same mark the listening total wears. The dead .set-ic
+img rule went with the miniature.
+
+3. THE BAR'S END (his crop of the Settings head sliding
+through the cord into the brand: «el cordel de abajo no actúa
+como un borde del fin… no hay un fin… un corte que evite que
+el texto que sube se solape»). The mechanism: the topbar's
+ground was a gradient that faded to transparent inside the
+bar, so scrolled text rose through it, and Cyberpunk's cord
+sat at the bar's foot exactly where the ground was fully
+transparent — a border drawn over passing text. The cure: the
+bar's ground is solid through its whole height, the cord
+stands on the end it names, and the fade hangs BELOW the bar
+(.topbar-fade, 16px) as the cut's soft edge. Every theme gains
+the end; the beams and the cord keep their places.
+
+4. THE EAR'S STAGE (his live report: with the ear fully on —
+listening on, line on, access granted, apps chosen, the
+register filling — «he sido incapaz de escuchar un audio de
+forma automática como en algún momento sirvió»). Diagnosed
+firsthand on the bench with his own state: the reader, the
+ledger and the queue all work — an arrival became a track and
+was marked delivered. The silence was in the staging gate: an
+arrival took the stage only with an empty head and a closed
+session, so two standing states silenced every arrival
+forever — a queue current parked unplayed, and his book
+session standing restored and paused, as it always stands.
+Both reproduced on the bench (state X: the arrival enqueued
+behind the parked current and never sounded). The cure, in
+queueNotifArrival: an arrival takes a SILENT stage — nothing
+sounding, no clip playing. The displaced current keeps its
+place in the line as a waiting item; a book's place is safe in
+its own store. If something is sounding, the arrival lines up
+and the finish judge brings it in. A notification already
+standing on the stage is not displaced by the next, so a
+backlog waking together speaks in order, first voice first.
+Both bench states pass after the cure. The standing bound is
+unchanged and was told to him plainly: the reader lives while
+Logos is open or its bubble is up; the register loses nothing
+either way, and the backlog is delivered when the ear wakes.
+
+GATES
+tsc clean; battery and suites as run at publish; bench
+logos305ear (empty queue) and logos305ear2 (parked current)
+both green; photos logos305final-shots (tray, About) and
+logos305top-shots (the bar's end).
+
 1.4.304 — BACK MEANS BACK: EVERY SEPARATE PAGE OWNS ITS BACK KEY
 (Oscar, reported live from the Faro chat, 2026-12-20: inside
 «Elegir aplicaciones», the back key sent him to the PLAYER, not
