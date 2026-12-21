@@ -1,3 +1,187 @@
+1.4.303 — THE RECORD CARD'S HEADER, IMPROVED, AND A LISTENING
+HISTORY (Oscar, 2026-12-20, over his crop of the cured header:
+«Mejora esta parte del encabezado. Y me gustaría que añadieras
+un historial de escucha, que se acceda en un botoncito y que se
+abra una página determinada para eso, donde el usuario puede
+ver el historial por años y por meses. Así como la bitácora de
+Faro, pero para logos y más simple, sin necesidad de tarjetas.
+Y sin embargo, con los datos preservados.»)
+
+THE HEADER
+Two tries of mine died by his word the same afternoon, and the
+notes keep both so the road is not walked again: the 1.4.302
+title-line rise (the plate lifted to the title's line) and a
+wide subtitle running the card's full width under the header
+row. His ruling (2026-12-20 17:38): «Sigue a la casa. Este
+formato de ajuste no es el de faro. Usa el icono para enmarcar
+al titulo y a su descriptive.» The house format: the icon plate
+FRAMES the title and its descriptive together — the plate
+stretches to the height of the title-plus-subtitle block, its
+glyph centred inside the frame, on every Settings card. That
+is what stands: `.set-card-h .set-ic { align-self: stretch }`,
+the chevron centred on the header, the subtitle back in the
+title's column inside the frame.
+
+THE HISTORY
+- A small door at the record card's foot (the house door
+  idiom, CalendarClock icon): «Historial de escucha · Por años
+  y meses». It opens its own page on the 297 picker's frame:
+  back arrow, title, and a plain list — no cards anywhere.
+- The page: years newest first; under each year its months,
+  each a row with the month's name, its time and its finishes.
+  Month names come from Intl in the app's language.
+- THE PREMIUM FINISH AND THE FOLDING YEARS (Oscar, 2026-12-20
+  17:41, over his crop of the first page: «Le hace falta
+  acabado premium. Run wrapper law! Make years collapsible»).
+  The first page failed his eye and the law names why: year and
+  month rows at nearly one weight (no hierarchy a head must
+  carry), every figure muted alike (the data wearing the
+  helper's grey), the whole list one undifferentiated run. The
+  finish, inside the same no-cards law: each year is a tinted
+  band (8% ground, 26% border) carrying its year at 18px, its
+  total at full strength with the finishes muted behind it,
+  and its chevron; the band is a button and the year FOLDS —
+  the newest year stands open, the older ones folded, a tap
+  opens or closes. Months sit indented inside their year, their
+  time at full strength. Nothing else was added: premium here
+  is hierarchy, tint and measure, not ornament.
+- Data preserved, by construction: the page reads the same
+  day-by-day store the record has always kept
+  (logos.listenStats.v1, never pruned). historyByMonth folds
+  days into months at read time; nothing migrates, nothing is
+  rewritten, nothing can be lost by opening the page.
+
+THE TWO CURES (Oscar, 2026-12-20 18:17: «Cura lo que tengas
+que curar y muéstrame el resultado. Cuando le dé el sí, envías
+todo.»)
+Both blind adjudications landed MUERE and are answered here,
+before any publish:
+- HISTORY PAGE: the months leave table rows for bubbles inside
+  each year's band (rule 11 honoured, his no-cards order kept,
+  the years still fold). Every row of the series carries its
+  finishes, Marzo included («0 terminadas») — the serie
+  incompleta the hands named, cured by showing the zero; the
+  amendment itself still waits for his signature. A closing
+  piece with office joins the foot: the all-time total in its
+  own tinted band, a figure the page owed and showed nowhere.
+  The disputed header block (texto suelto +1) stands on the
+  picker's house idiom, referred to the clarification the
+  hands proposed; it is declared, not silently passed.
+  HIS VERDICT ON THE BUBBLE CURE (2026-12-20 19:06): «Esto
+  está horrible» — the new additions disgusted him, the
+  colours and above all the empty air inside the short month
+  bubbles and the void they left. The bubbles and the tinted
+  total band are REVERTED the same evening: the months stand
+  in rows again, as his first order asked («sin necesidad de
+  tarjetas», like Faro's bitácora), the zero finishes stay,
+  and the total closes the page as a ledger's foot line — a
+  hairline and two strong figures, no box, no tint. The page
+  therefore stands against class 21 as written; the
+  clarification the hands proposed (where a table row ends
+  and a page's list row begins) is his to sign, and the
+  conflict is declared to him, not hidden.
+- THE CREATE TEXT TRAY (the «EL TEXTO» box): the meta stands
+  on one line in the page summary's own format («174 palabras
+  · ≈ 1:03»); the textarea's height snaps to whole lines, on
+  mount and resize, so its bottom edge closes between lines
+  and can no longer guillotine one; and the tray labels
+  (EL TEXTO, LA VOZ, LA SALIDA) move INSIDE their trays, so
+  no label floats on the page ground. The snap took three
+  tries, each measured: the computed line-height is a fraction
+  the box does not render by (28.8 css, a real advance of
+  28.83 measured on a hidden clone of the area itself), and
+  the clip edge is the PADDING box, so a height built on the
+  fraction plus the bottom padding still showed the next
+  line's tops through that padding. The standing snap measures
+  the true advance on the clone and lands the height exactly
+  on top-padding + N whole advances (verified: 191px, 6.000
+  lines). The one-line meta's first shape also pushed the
+  page body to 436px on a 390px phone (the bar's min-content
+  outgrew the card); the meta now wraps to its own full-width
+  line inside the bar, right-aligned — body back to 390.
+- The record card's name, by his word in two steps the same
+  evening: «Tu escucha» → «Tu bitácora» → «Bitácora».
+
+THE LAST TWO RULINGS OF THE EVENING (2026-12-20)
+- The foot-line total approved («Ahora sí estamos hablando»,
+  19:12), Oscar then ordered: «Dale a total históricos su
+  tarjeta que no se parece a ninguna.» The total stands in its
+  own card now: a sober surface crowned by the premium gold
+  line, the λ in its own framed plate (no other card in the
+  app wears either), «Desde el primer día» under the title,
+  and the whole record's figure at hero size on the right.
+- A premium finish for the year bands, asked by him over that
+  card, was built (display-voice year, ringed chevron, lit top
+  edge) and RETURNED by his verdict minutes later: «para los
+  meses déjalo con la versión anterior… La nueva grita
+  demasiado.» The bands stand plain again, exactly as in the
+  approved version; only the total keeps its card. His «Sí,
+  envía todo» landed 19:40, and the wave published as 1.4.303.
+
+GATES
+history303 5/5 (folding, ordering, the empty month and the
+bad key fall away, the empty record); tsc clean. Bench
+logos303 seeds two years (2026: diciembre/noviembre; 2025:
+diciembre with 4.301 s and 3 finishes, marzo) and photographs
+the improved header and the page. The cure bench
+(logos303cure) photographs the cured history page and the
+Create tray with a long text standing in it.
+
+1.4.302 — THE «TU ESCUCHA» CARD, CURED UNDER THE AMENDED LAW
+(Oscar, 2026-12-20: «Firmo las enmiendas y cura la tarjeta»)
+
+THE JUDGMENT IT ANSWERS
+Two blind hands killed the 1.4.301 record card on the capture
+with data (254667_94_0r9m.jpg): hueco muerto 2, párrafo intruso
+1, densidad quebrada 1, lo genérico 1, icono desalineado 1, and
+the rule-11 fact with no class — its three data in table rows.
+Canon ruled línea rota 0 (running text does not die twice for
+the same broken lines) and densidad 1 (the two pairs share one
+dense pole).
+
+THE LAW, AMENDED BY HIS SIGNATURE THE SAME DAY
+Class 21 DATOS EN FILA DE TABLA (per row; that capture: 3) and
+class 22 CIFRA COMPARATIVA SIN BASE (per comparative; that
+capture: 1), each with its landing test recorded in the skill,
+plus two clarifications: running text counts as párrafo intruso
+when it explains and as línea rota only when it is a label or a
+loose line; and in a title-plus-subtitle header the red line
+measures the icon against the TITLE.
+
+THE CURE
+- The three data stand in tinted bubbles now (house tint law:
+  13% ground, 45% border), the figure as the centre and its
+  label in one line beneath: Hoy · Este mes · Terminadas. No
+  dividers, no rows; the card hugs its content, so both dead
+  gaps and the density fracture close with the rows.
+- The comparison carries its base in the same line: «Este mes
+  vas escuchando 150% más que el mes pasado (15:02)» — class 22
+  cured by showing, the way canon leaned. summarizeStats now
+  returns prevMonthSecs for it.
+- The subtitle shortened to two lines («Tiempo escuchado y
+  lecturas terminadas: solo en este teléfono»), under the
+  intruso threshold.
+- The header plate answers to the title: .set-card-h aligns to
+  the top and the plate rises 9px (plate 38, title line 19.8),
+  so its centre sits on the line through the title's ink
+  centre; the chevron keeps the same line. This is the pattern
+  cure the adjudication named: it lands on every Settings card
+  header, not only this one, and the bench photographs a
+  neighbour card beside the cured one for his verdict.
+- Lo genérico stands OPEN, declared: the bubbles wear the
+  house tint and the card its icon, but no mark that is only
+  his was invented for it in this wave; a personal mark for
+  the record is a design decision above this cure's pay grade
+  and is named here so it is not silently passed over.
+
+GATES
+tsc clean; listenstats301 10/10 (the base is asserted). Bench:
+3 bubbles, 0 table rows, the note carrying (15:02), photographed
+with the same dirty data that failed. THE FLOW: per the word
+given with his signature, the photographs go to Oscar for his
+verdict BEFORE this wave publishes; the publish follows his
+verdict, and the version numbers already stand at 1.4.302.
+
 1.4.301 — THE STUDY'S GOLD, AND THE SWITCHES HE ADDED
 (Oscar, 2026-12-20: «Construye las 2 piezas de oro, pero no
 pierdas la versión actual» — the 1.4.300 fallback stands in

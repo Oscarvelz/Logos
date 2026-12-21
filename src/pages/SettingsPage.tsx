@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { exportBackup, importBackup, BackupImportError } from '../lib/backup.ts'
-import { Bell, Check, ChevronDown, ChevronLeft, ChevronRight, Cpu, Download, GraduationCap, HardDrive, History, Languages, ListOrdered, Loader2, Mic, Palette, PictureInPicture2, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { Bell, CalendarClock, Check, ChevronDown, ChevronLeft, ChevronRight, Cpu, Download, GraduationCap, HardDrive, History, Languages, ListOrdered, Loader2, Mic, Palette, PictureInPicture2, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { formatDuration } from '../lib/text.ts'
-import { statsDays, summarizeStats } from '../lib/listen-stats.ts'
+import { statsDays, summarizeStats, historyByMonth } from '../lib/listen-stats.ts'
 import { t } from '../lib/i18n.ts'
 import { useStore } from '../lib/store.ts'
 import { settings, applyTheme, READER_SCALES, stepReaderScale, type Theme, type LegacyTheme } from '../lib/settings.ts'
@@ -18,7 +18,7 @@ import { PresentationSearch } from '../lib/presentation-search.tsx'
 import { launchPresentation } from '../lib/presentation-host.tsx'
 import { pronEntries, savePronEntries, type PronEntry } from '../lib/pronounce.ts'
 
-const VERSION = '1.4.301'
+const VERSION = '1.4.303'
 
 /** Running inside the Logos Android app (its WebView has no browser voices, and its storage is the app's own). */
 const IN_APP = /LogosAndroid/.test(navigator.userAgent)
@@ -289,6 +289,8 @@ export function SettingsPage() {
   // list became a row that opens it; its search narrows the census.
   const [appPickerOpen, setAppPickerOpen] = useState(false)
   const [registerOpen, setRegisterOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [yearFold, setYearFold] = useState<Record<number, boolean>>({})
   const [appQuery, setAppQuery] = useState('')
   useEffect(() => {
     if (!IN_APP) return
@@ -602,14 +604,25 @@ export function SettingsPage() {
       </SetCard>
       </section>
       <section className="set-group">
-      <SetCard present="set-listen-record" icon={<History size={19} />} title={t('Your listening')} sub={t('Time truly listened, and readings finished — on this phone only.')}>
-      <div className="list">
-        {stats.any ? <>
-          <div className="list-row"><div className="grow"><div className="t">{t('Today')}</div></div><span className="mono muted">{formatDuration(stats.todaySecs)}</span></div>
-          <div className="list-row"><div className="grow"><div className="t">{t('This month')}</div></div><span className="mono muted">{formatDuration(stats.monthSecs)}</span></div>
-          <div className="list-row"><div className="grow"><div className="t">{t('Finished this month')}</div></div><span className="mono muted">{stats.monthDone}</span></div>
-          {stats.vsLastMonth !== null && <div className="list-row"><div className="grow"><div className="d">{stats.vsLastMonth >= 0 ? t('You are listening {x}% more than last month.', { x: stats.vsLastMonth }) : t('You are listening {x}% less than last month.', { x: -stats.vsLastMonth })}</div></div></div>}
-        </> : <div className="list-row"><div className="grow"><div className="d">{t('Nothing recorded yet. What you read from today starts the count.')}</div></div></div>}
+      <SetCard present="set-listen-record" icon={<History size={19} />} title={t('Logbook')} sub={t('Time listened and readings finished — on this phone only.')}>
+      <div className="card-divider" aria-hidden="true" />
+      {stats.any ? <>
+        <div className="stat-bubbles">
+          <div className="stat-bubble"><b>{formatDuration(stats.todaySecs)}</b><span>{t('Today')}</span></div>
+          <div className="stat-bubble"><b>{formatDuration(stats.monthSecs)}</b><span>{t('This month')}</span></div>
+          <div className="stat-bubble"><b>{stats.monthDone}</b><span>{t('Readings done')}</span></div>
+        </div>
+        {stats.vsLastMonth !== null && <div className="stat-note">{stats.vsLastMonth >= 0 ? t('You are listening {x}% more than last month ({base}).', { x: stats.vsLastMonth, base: formatDuration(stats.prevMonthSecs) }) : t('You are listening {x}% less than last month ({base}).', { x: -stats.vsLastMonth, base: formatDuration(stats.prevMonthSecs) })}</div>}
+      </> : <div className="list"><div className="list-row"><div className="grow"><div className="d">{t('Nothing recorded yet. What you read from today starts the count.')}</div></div></div></div>}
+      <div className="list" style={{ marginTop: 10 }}>
+        <button type="button" className="list-row tappable" data-present="set-history-door" onClick={() => setHistoryOpen(true)}>
+          <CalendarClock size={18} />
+          <div className="grow">
+            <div className="t">{t('Listening history')}</div>
+            <div className="d">{t('By years and months')}</div>
+          </div>
+          <ChevronRight size={18} />
+        </button>
       </div>
       </SetCard>
       </section>
@@ -947,6 +960,69 @@ export function SettingsPage() {
                 </div>
               )
             })}
+          </div>
+        </div>
+      ), document.body)}
+      {IN_APP && historyOpen && createPortal((
+        <div className="picker-page" role="dialog" aria-label={t('Listening history')}>
+          <div className="picker-h">
+            <button type="button" className="icon-btn" aria-label={t('Back')} onClick={() => setHistoryOpen(false)}><ChevronLeft size={22} /></button>
+            <div className="grow">
+              <div className="picker-title">{t('Listening history')}</div>
+              <div className="d">{t('By years and months')}</div>
+            </div>
+          </div>
+          <div className="picker-list">
+            {(() => {
+              const months = historyByMonth(statsDays())
+              if (months.length === 0) return <div className="list-row"><div className="grow"><div className="d">{t('No history yet. Your listening today starts it.')}</div></div></div>
+              const years: { year: number; secs: number; done: number; months: typeof months }[] = []
+              for (const m of months) {
+                let y = years.find((g) => g.year === m.year)
+                if (!y) { y = { year: m.year, secs: 0, done: 0, months: [] }; years.push(y) }
+                y.secs += m.secs; y.done += m.done; y.months.push(m)
+              }
+              const doneText = (n: number) => n === 1 ? ` · ${t('1 finished')}` : ` · ${t('{n} finished', { n })}`
+              const monthName = (year: number, month: number) => {
+                const name = new Intl.DateTimeFormat(st.uiLang === 'es' ? 'es' : 'en', { month: 'long' }).format(new Date(year, month, 1))
+                return name.charAt(0).toUpperCase() + name.slice(1)
+              }
+              const totalSecs = years.reduce((a, y) => a + y.secs, 0)
+              const totalDone = years.reduce((a, y) => a + y.done, 0)
+              return (<>
+              {years.map((y, yi) => {
+                const open = yearFold[y.year] ?? yi === 0
+                return (
+                  <div key={y.year}>
+                    <button type="button" className="hist-year-row" aria-expanded={open} onClick={() => setYearFold((s) => ({ ...s, [y.year]: !open }))}>
+                      <span className="y">{y.year}</span>
+                      <span className="grow" />
+                      <span className="mono">{formatDuration(y.secs)}<span className="muted">{doneText(y.done)}</span></span>
+                      {open ? <ChevronDown size={17} /> : <ChevronRight size={17} />}
+                    </button>
+                    {open && (
+                      <div className="hist-months">
+                        {y.months.map((m) => (
+                          <div className="list-row" key={`${m.year}-${m.month}`}>
+                            <div className="grow"><div className="t">{monthName(m.year, m.month)}</div></div>
+                            <span className="mono">{formatDuration(m.secs)}<span className="muted">{doneText(m.done)}</span></span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+              <div className="hist-total">
+                <span className="ht-ic">λ</span>
+                <div className="grow">
+                  <div className="ht-label">{t('All-time total')}</div>
+                  <div className="d">{t('Since the first day')}</div>
+                </div>
+                <div className="ht-fig"><b>{formatDuration(totalSecs)}</b><span className="muted">{doneText(totalDone).replace(' · ', '')}</span></div>
+              </div>
+              </>)
+            })()}
           </div>
         </div>
       ), document.body)}

@@ -20,6 +20,7 @@ ok(s.todaySecs === 120, 'today reads its own seconds')
 ok(s.monthSecs === 720, 'the month sums its days')
 ok(s.monthDone === 1, 'the month counts its finishes')
 ok(s.vsLastMonth === 140, 'the comparison is against last month, in percent')
+ok(s.prevMonthSecs === 300, 'the summary carries last month seconds as the comparison base')
 ok(s.any === true, 'a record with days is a record')
 
 const empty = summarizeStats({}, new Date(2026, 11, 20))

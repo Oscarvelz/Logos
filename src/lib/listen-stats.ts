@@ -29,6 +29,9 @@ export interface StatsSummary {
   monthDone: number
   /** Percent against last month, or null when there is nothing honest to compare. */
   vsLastMonth: number | null
+  /** Last month's seconds — the comparison's base, shown beside it
+   *  (wrap law class 22: no comparative without its base). */
+  prevMonthSecs: number
   /** Any day recorded at all. */
   any: boolean
 }
@@ -52,8 +55,30 @@ export function summarizeStats(days: StatsDays, now: Date): StatsSummary {
     monthSecs,
     monthDone,
     vsLastMonth: prevSecs > 0 && monthSecs > 0 ? Math.round(((monthSecs - prevSecs) / prevSecs) * 100) : null,
+    prevMonthSecs: prevSecs,
     any,
   }
+}
+
+export interface MonthTotal { year: number; month: number; secs: number; done: number }
+
+/** The whole record by month, newest first — the history page's
+ *  food (Oscar, 2026-12-20). The store keeps every day forever;
+ *  this only folds days into their months, losing nothing. */
+export function historyByMonth(days: StatsDays): MonthTotal[] {
+  const byKey = new Map<string, MonthTotal>()
+  for (const [key, day] of Object.entries(days)) {
+    const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(key)
+    if (!m) continue
+    const year = Number(m[1]), month = Number(m[2]) - 1
+    const cur = byKey.get(`${year}-${month}`) ?? { year, month, secs: 0, done: 0 }
+    cur.secs += day.secs || 0
+    cur.done += day.done || 0
+    byKey.set(`${year}-${month}`, cur)
+  }
+  return [...byKey.values()]
+    .filter((m) => m.secs > 0 || m.done > 0)
+    .sort((a, b) => b.year - a.year || b.month - a.month)
 }
 
 // ── The standing watch ──

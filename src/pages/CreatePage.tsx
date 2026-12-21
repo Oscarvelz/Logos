@@ -47,6 +47,40 @@ export function CreatePage() {
     return () => clearTimeout(t)
   }, [text])
 
+  // The text area closes BETWEEN lines, never through one (the
+  // EL TEXTO judgment, 1.4.303 cure): its height is snapped to a
+  // whole number of lines at the font it actually renders, on
+  // mount and on resize, so the bottom edge can no longer slice
+  // a line of text at mid-letter.
+  const createTa = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => {
+    const snap = () => {
+      const el = createTa.current; if (!el) return
+      const cs = getComputedStyle(el)
+      const pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0
+      // The true line advance, measured on a hidden clone of the
+      // area itself: the computed line-height is a fraction the
+      // box does not render by (28.8 css against a real 28.83),
+      // and the clip edge is the padding box — the first snap,
+      // built on the fraction and the content box, still showed
+      // the next line's tops through the bottom padding. The
+      // height must land exactly on pt + N whole advances.
+      const probe = el.cloneNode() as HTMLTextAreaElement
+      probe.removeAttribute('data-present')
+      probe.value = Array.from({ length: 20 }, () => 'x').join('\n')
+      probe.style.cssText += ';position:absolute;visibility:hidden;height:auto;min-height:0;max-height:none'
+      el.parentElement?.appendChild(probe)
+      const adv = (probe.scrollHeight - pt - pb) / 20
+      probe.remove()
+      if (!(adv > 0)) return
+      const n = Math.max(3, Math.round((el.clientHeight - pt) / adv))
+      el.style.height = `${Math.round(pt + n * adv)}px`
+    }
+    snap()
+    window.addEventListener('resize', snap)
+    return () => window.removeEventListener('resize', snap)
+  }, [])
+
   // M-45: ONE counting rule — the page's guard is the engine's own
   // segmentText (the exact function runExport renders with): a text
   // with no letter or digit ("!!! ???", emoji) yields zero segments
@@ -81,20 +115,17 @@ export function CreatePage() {
 
       <div className="create-grid">
         <div>
-          <div className="create-tray-label">{t('The text')}</div>
           <div className="create-tray">
+            <div className="create-tray-label">{t('The text')}</div>
             <div className="card" style={{ overflow: 'hidden' }}>
               <div className="editor">
-                <textarea data-present="create-editor" value={text} onChange={(ev) => drafts.set({ create: ev.target.value })} placeholder={t('What should Logos record?')} aria-label={t('Text to render')} lang={lang} />
+                <textarea ref={createTa} data-present="create-editor" value={text} onChange={(ev) => drafts.set({ create: ev.target.value })} placeholder={t('What should Logos record?')} aria-label={t('Text to render')} lang={lang} />
                 <div className="editor-bar">
                   <button className="icon-btn" data-present="create-paste" title={t('Paste')} aria-label={t('Paste')} onClick={async () => {
                     try { const c = await readClipboard(); if (c.trim()) drafts.set({ create: c }) } catch { toast(t('Clipboard blocked — long-press to paste')) }
                   }}><ClipboardPaste size={21} /></button>
                   <button className="btn sm ghost" data-present="create-use-listen" onClick={() => drafts.set({ create: drafts.get().listen })} disabled={!d.listen.trim()}>{t('Use Listen text')}</button>
-                  <div className="editor-meta" data-present="create-meta">
-                    <div>{t('{n} words', { n: wordCount(text).toLocaleString() })}</div>
-                    <div>≈ {formatDuration(estimateSeconds(text, st.exportSpeed))}</div>
-                  </div>
+                  <div className="editor-meta one-line" data-present="create-meta">{t('{n} words', { n: wordCount(text).toLocaleString() })} · ≈ {formatDuration(estimateSeconds(text, st.exportSpeed))}</div>
                 </div>
               </div>
             </div>
@@ -117,8 +148,8 @@ export function CreatePage() {
           ) : (
             <>
               <div>
-                <div className="create-tray-label">{t('The voice')}</div>
                 <div className="create-tray">
+                  <div className="create-tray-label">{t('The voice')}</div>
                   <div className="card card-pad">
                     <div className="create-voice-grid" data-present="create-voice-row">
                       <button className={`chip ${voice === null ? 'accent' : ''}`} data-present="create-voice-chip" data-voice-id="auto" onClick={() => setVoice(null)}><Wand2 size={15} /> Auto</button>
@@ -137,8 +168,8 @@ export function CreatePage() {
                 </div>
               </div>
               <div>
-                <div className="create-tray-label">{t('The output')}</div>
                 <div className="create-tray">
+                  <div className="create-tray-label">{t('The output')}</div>
                   <div className="card card-pad stack">
                     <div data-present="create-speed">
                       <div className="field-label"><span>{t('Speed')}</span><span className="mono">{st.exportSpeed.toFixed(2)}×</span></div>
