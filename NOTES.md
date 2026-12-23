@@ -1,3 +1,43 @@
+1.4.311 — THE SUMMARY ON ONE LINE, THE CONTINUE CARD LOWER
+(Oscar over the live 310: casi perfecto, un poquito más;
+2026-12-23; page-only)
+
+Oscar over the live 310, with his photo: «Ya está casi perfecto.
+Me gusta cómo está y sin embargo pienso que puede optimizarse un
+poquito más.» Two trims: (1) the summary under the title («Gemini
+lo pone en 80/20, Mistral y Grok lo dicen sin porcentaje.») «podría
+bien quedar en una sola línea» — it wrapped, leaving «sin
+porcentaje.» alone on line two; (2) «las tarjetas de abajo podrían
+reducir su alto igual para guardar espacio» — the Continue
+listening card below.
+
+## The cure (styles.css only)
+
+- `.lh-sum` is one line now: nowrap + ellipsis, and the size was
+  MEASURED, not guessed. On the bench (head measure 346px): a
+  summary of his line's length (65 chars) fits whole at 11.5px,
+  but a real 69-char sentence at 11.5 clipped its last word into
+  the ellipsis («sin porcentaj…») — trading his complaint for a
+  worse one. At 11px the same sentence fits whole, verified in
+  the photo: «El panel lo pone en 80/20, la mesa y el foro lo
+  dicen sin porcentaje.» complete on its single line. A longer
+  summary (they run to 140) ends in an ellipsis on that line
+  instead of spilling onto a second. The ≥840px 15px override
+  for the summary is gone (the title keeps its 30px).
+- The Continue card sits lower: card padding 7/4 → 5/3, header
+  margin 2 → 1, row padding 4 → 2, the kind circle 24 → 22, the
+  play circle 22 → 20. Bench: card 96 → 80px, rows 32/33 → 26/27.
+
+## Proof
+
+- Bench logos311.mjs (Cyberpunk; a text left at sentence 30 and
+  a book at 62% — his two rows): BEFORE card 96, rows 32/33;
+  AFTER card 80, rows 26/27, the long summary whole on one line,
+  photographed (logos311before-shots, logos311-shots).
+- Build's tsc clean; presentation suites 129/129; fence0 and
+  anchor fence exit 0. CSS does not reach the TS battery.
+- Page-only wave: no shell change, no APK.
+
 1.4.310 — AIR UNDER THE BAR, THE BOOK DOOR SLIMMED (Oscar's
 photo and three points, 2026-12-22; page-only)
 

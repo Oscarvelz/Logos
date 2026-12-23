@@ -1232,8 +1232,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 @keyframes lhPulse { 50% { transform: scale(1.6); opacity: .55; } }
 .lh-meta { margin-left: auto; color: var(--muted); opacity: .75; letter-spacing: .02em; text-transform: none; font-weight: 500; font-size: 10px; overflow: hidden; text-overflow: ellipsis; }
 .lh-title { margin-top: 7px; font-family: var(--font-display); font-size: 22px; line-height: 1.15; letter-spacing: -0.01em; color: var(--text); text-wrap: balance; overflow-wrap: anywhere; }
-.lh-sum { margin-top: 5px; font-size: 12.5px; line-height: 1.45; color: var(--text-2); opacity: .8; text-wrap: pretty; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-@media (min-width: 840px) { .lh-title { font-size: 30px; } .lh-sum { font-size: 15px; } }
+/* The summary is ONE line (1.4.311, Oscar): at two lines his
+   summary died with two words alone on the second. 11px is the
+   measured size at which a summary of his line's shape (65-69
+   characters) fits the head's measure WHOLE — at 11.5 the same
+   line clipped its last word into the ellipsis, which trades
+   his complaint for a worse one. A longer summary now ends in
+   an ellipsis on its single line instead of spilling onto a
+   second. */
+.lh-sum { margin-top: 5px; font-size: 11px; line-height: 1.35; color: var(--text-2); opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 840px) { .lh-title { font-size: 30px; } }
 /* word by word (visual only) */
 .sent .w { transition: color .25s ease, background-color .25s ease; border-radius: 5px; }
 .sent.now .w { color: var(--text-2); }
@@ -1716,16 +1724,21 @@ a.desk-item { color: inherit; text-decoration: none; }
 }
 
 /* 1.4.68: Continue listening + marks */
-.continue-card { padding: 7px 12px 4px; margin-bottom: 14px; }
-.continue-h { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); font-weight: 700; margin-bottom: 2px; }
-.continue-row { width: 100%; display: flex; align-items: center; gap: 9px; padding: 4px 2px; background: none; border: none; border-top: 1px solid var(--line); color: var(--text); text-align: left; cursor: pointer; }
+/* The Continue card sits lower (1.4.311, Oscar: «podrían
+   reducir su alto para guardar espacio»): a step off the card's
+   padding, the header's margin, the rows' padding and the two
+   circles — 96px to about 85 for the two-row card, the rows
+   themselves 32 to 28. */
+.continue-card { padding: 5px 12px 3px; margin-bottom: 14px; }
+.continue-h { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); font-weight: 700; margin-bottom: 1px; }
+.continue-row { width: 100%; display: flex; align-items: center; gap: 9px; padding: 2px 2px; background: none; border: none; border-top: 1px solid var(--line); color: var(--text); text-align: left; cursor: pointer; }
 .continue-row:first-of-type { border-top: none; }
-.continue-ic { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--gold-soft, rgba(201,162,39,.14)); color: var(--gold); flex: none; }
+.continue-ic { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--gold-soft, rgba(201,162,39,.14)); color: var(--gold); flex: none; }
 .continue-tx { display: flex; flex-direction: row; align-items: baseline; gap: 6px; min-width: 0; }
 .continue-t { font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .continue-s { font-size: 12px; color: var(--muted); white-space: nowrap; flex: none; }
 .continue-s::before { content: '·'; margin-right: 6px; opacity: .7; }
-.continue-play { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--gold); color: var(--gold); flex: none; }
+.continue-play { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--gold); color: var(--gold); flex: none; }
 .mark-row { display: flex; gap: 11px; align-items: flex-start; width: 100%; padding: 10px 2px; background: none; border: none; border-top: 1px solid var(--line); color: var(--text); text-align: left; cursor: pointer; }
 .mark-row:first-of-type { border-top: none; }
 .mark-ic { color: var(--gold); flex: none; margin-top: 2px; }
