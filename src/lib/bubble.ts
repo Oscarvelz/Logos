@@ -335,11 +335,23 @@ function announceThenPlay(item: QueueItem) {
 /** One step along the line. Past the end a hand press is claimed
  *  but does nothing — the press was for the line, not for a
  *  sentence — while the finish judge clears the stage's claim and
- *  lets the last item park, as any finished reading does. */
+ *  lets the last item park, as any finished reading does.
+ *  A hand press while NO item of the line holds the stage enters
+ *  the line at its head (1.4.312, Oscar): with copy-and-queue on
+ *  and tracks waiting, next/previous travel the tracks — his
+ *  book, opened directly, was not of the line, so the claim's old
+ *  wall (a line item on stage or the press declines) sent his
+ *  headset's track keys to the sentence step, the very failure
+ *  he reported. An auto step keeps declining off-stage: the
+ *  finish judge only ever speaks for an item that held it. */
 export function stepQueue(dir: 1 | -1, auto = false): boolean {
   const items = queueItems()
   const idx = currentIndex()
-  if (idx < 0) return false
+  if (idx < 0) {
+    if (auto || !items.length) return false
+    playQueueItem(items[0])
+    return true
+  }
   const nextIdx = idx + dir
   if (nextIdx < 0) { playQueueItem(items[idx]); return true }
   if (nextIdx >= items.length) {
@@ -353,7 +365,7 @@ export function stepQueue(dir: 1 | -1, auto = false): boolean {
 
 registerTrackSkip((dir) => {
   if (!settings.get().copyQueue) return false
-  if (currentIndex() < 0) return false
+  if (!queueItems().length) return false
   return stepQueue(dir)
 })
 

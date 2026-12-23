@@ -1547,7 +1547,10 @@ export function registerBookSkip(fn: (dir: 1 | -1) => void) { bookSkipImpl = fn 
 /** The track skip (1.4.198): a standing copy queue claims the
  *  next/previous press before any other deed — its items are the
  *  tracks now. The queue layer registers its claim and judges it per
- *  press (it claims only while one of its items holds the stage);
+ *  press: while the mode stands and the line has items, the press is
+ *  the line's — an item on stage steps along it, and no item on
+ *  stage enters it at its head (1.4.312, Oscar's law: with the mode
+ *  on, the track keys travel tracks, whoever holds the stage);
  *  a press it declines falls through to the book deed, then to the
  *  sentence step, exactly as before. */
 let trackSkipImpl: ((dir: 1 | -1) => boolean) | null = null

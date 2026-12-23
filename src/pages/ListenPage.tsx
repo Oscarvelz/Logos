@@ -245,10 +245,12 @@ export function ListenPage() {
   // seats become the line's track keys — the same swap the floating
   // panel makes. The line stands when the mode is on AND it holds
   // texts (turning the mode off erases it, so both of his return
-  // conditions are this one count); the keys wake only while a
-  // queued text holds the stage, so they never sit dead.
+  // conditions are this one count). The keys are live whenever the
+  // line stands (1.4.312): with no line item on stage they used to
+  // sit disabled — the same wall that sent his headset's track keys
+  // to the sentence step — and now a press enters the line at its
+  // head, the deed stepQueue itself judges.
   const queueMode = st.copyQueue && q.items.length > 0
-  const queueLive = q.currentId != null
   const wide = useMediaQuery('(min-width: 1200px)')
   const big = useMediaQuery('(min-width: 1600px)')
   const remaining = reading ? estimateSeconds(s.segments.slice(s.current).map((g) => g.text).join(' '), st.listenSpeed) : estimateSeconds(text, st.listenSpeed)
@@ -371,13 +373,13 @@ export function ListenPage() {
               ? <button className="icon-btn" data-present="listen-nav-pin" onClick={() => navPin.set({ pinned: !pin.pinned })} aria-label={t(pin.pinned ? 'Hide the bottom bar' : 'Show the bottom bar')} title={t(pin.pinned ? 'Hide the bottom bar' : 'Show the bottom bar')}>{pin.pinned ? <PanelBottomClose size={20} /> : <PanelBottomOpen size={20} />}</button>
               : <button className="icon-btn" data-present="listen-nav-pin" onClick={() => playerLow.set({ lowered: !low.lowered })} aria-label={t(low.lowered ? 'Raise the player' : 'Lower the player')} title={t(low.lowered ? 'Raise the player' : 'Lower the player')}>{low.lowered ? <PanelBottomOpen size={20} /> : <PanelBottomClose size={20} />}</button>}
             {queueMode
-              ? <button className="icon-btn jump-key filled" data-present="listen-prev" onClick={() => stepQueue(-1)} disabled={!queueLive} aria-label={t('Previous in the queue')} title={t('Previous in the queue')}><SkipBack size={25} fill="currentColor" /></button>
+              ? <button className="icon-btn jump-key filled" data-present="listen-prev" onClick={() => stepQueue(-1)} aria-label={t('Previous in the queue')} title={t('Previous in the queue')}><SkipBack size={25} fill="currentColor" /></button>
               : <JumpKey dir="back" size={25} disabled={!reading} present="listen-prev" />}
             <button className={`play-btn ${s.buffering ? 'busy' : ''}`} onClick={reading ? toggle : start} aria-label={s.playing ? t('Pause') : t('Play')}>
               <span className="pb-icon" key={s.buffering ? 'b' : s.playing ? 'p' : 'l'}>{s.buffering ? <Loader2 size={32} className="spin" /> : s.playing ? <Pause size={34} fill="currentColor" /> : <Play size={34} fill="currentColor" style={{ marginLeft: 4 }} />}</span>
             </button>
             {queueMode
-              ? <button className="icon-btn jump-key filled" data-present="listen-next" onClick={() => stepQueue(1)} disabled={!queueLive} aria-label={t('Next in the queue')} title={t('Next in the queue')}><SkipForward size={25} fill="currentColor" /></button>
+              ? <button className="icon-btn jump-key filled" data-present="listen-next" onClick={() => stepQueue(1)} aria-label={t('Next in the queue')} title={t('Next in the queue')}><SkipForward size={25} fill="currentColor" /></button>
               : <JumpKey dir="fwd" size={25} disabled={!reading} present="listen-next" />}
             <button className="icon-btn" data-present="listen-mark" onClick={doMark} disabled={!reading || markBusy} aria-label={t('Mark this moment')} title={t('Mark this moment')}><Bookmark size={20} /></button>
           </div>

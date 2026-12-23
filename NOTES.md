@@ -1,3 +1,63 @@
+1.4.312 — THE TRACK KEYS TRAVEL THE LINE (Oscar's live
+report: headset next/previous stepped sentences with two
+tracks waiting; 2026-12-23; page-only)
+
+Oscar's live report, with a photo of the floating panel (queue
+badge: 2): with two files in the queue and copy-and-queue on,
+his headset's next/previous buttons «hacen la función de los
+botones que están a los lados» — they move WITHIN the audio
+instead of passing track to track. His law, stated whole: with
+copy-and-queue active the headset must pass between audios;
+with the mode off, the same buttons advance and rewind the one
+audio, as they do today. Track-to-track must work.
+
+## The diagnosis, read in the code
+
+The road was built right in 1.4.198 and walled in one place.
+The shell already judges by the line: its media-button door
+sends next/previous to the page while the pushed queue count
+stands above zero, and leaps only when no line stands
+(PlaybackService, unchanged by this wave). The page's SKIP deed
+asks the queue layer first — but the queue's claim stood behind
+a wall: it claimed ONLY while one of its own items held the
+stage (registerTrackSkip in bubble.ts: `if (currentIndex() < 0)
+return false`, and stepQueue's own `if (idx < 0) return false`).
+Oscar's stage was a book/text opened directly, not through the
+line, with two tracks waiting behind it: the claim declined,
+and the press fell through to the sentence step — the side
+buttons' deed, exactly as he heard it. The same wall sat in the
+page's own transport: ListenPage's queue keys rendered in that
+state but disabled (`disabled={!queueLive}`).
+
+## The cure (page only; the shell already spoke his law)
+
+- stepQueue: a HAND press with no line item on stage and items
+  waiting enters the line at its head (playQueueItem(items[0])),
+  either direction — the press was for the line. An AUTO step
+  (the finish judge) keeps declining off-stage, as before.
+- registerTrackSkip: the claim now stands on the mode and the
+  line having items; stepQueue judges the rest. The doc in
+  listen.ts rewritten to say so.
+- ListenPage: the queue keys are live whenever they render
+  (queueMode); the disabled gate and its variable are gone.
+
+## Proof
+
+- test/queue312.ts, 9/9 at the real doors (skipNext/skipPrev,
+  the claim bubble.ts registers, the queue record): book on
+  stage + two waiting -> next enters the line at its head, next
+  steps, prev steps back; mode off -> declined; empty line ->
+  declined.
+- Battery 70/73 by exit code (the 3 known non-runnable:
+  abbr1422, audit-wave3-library-import, mopup-m3); tsc clean;
+  presentation suites 129/129; fence0 and anchor fence exit 0.
+- Bench photo (logos312-shots): his state seeded — a text
+  opened directly, the queue chip lit with 2, the player's
+  track keys filled and ENABLED (measured disabled=false for
+  both; before the cure they sat dead in this state).
+- Page-only wave: no shell change, no APK. His phone is the
+  final judge of the headset keys themselves.
+
 1.4.311 — THE SUMMARY ON ONE LINE, THE CONTINUE CARD LOWER
 (Oscar over the live 310: casi perfecto, un poquito más;
 2026-12-23; page-only)
