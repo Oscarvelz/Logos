@@ -1221,7 +1221,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 
 /* ── Listen header (1.4.9) ── */
-.listen-head { margin: -2px 4px 12px; min-width: 0; }
+/* The head breathes under the bar (1.4.310, Oscar): the old -2px
+   margin over the page's 4px padding left the eyebrow 2px under
+   the header's divider — everything glued to the line, no air.
+   The head now opens 14px below the bar. */
+.listen-head { margin: 10px 4px 12px; min-width: 0; }
 .lh-eyebrow { display: flex; align-items: center; gap: 7px; font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
 .lh-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent-glow); flex: none; transition: transform .6s var(--ease); }
 .listen-head.live .lh-dot { animation: lhPulse 1.8s ease-in-out infinite; }
@@ -1500,12 +1504,17 @@ html[data-immersive] .play-btn { box-shadow: 0 22px 46px -14px var(--accent-glow
 .bk-note { font-family: 'Iowan Old Style', Palatino, 'Noto Serif', Georgia, serif; font-size: 17px; line-height: 1.6; margin: 0 4px; white-space: pre-line; }
 .spin-ring { width: 34px; height: 34px; border-radius: 99px; border: 3px solid var(--surface-3); border-top-color: var(--accent); animation: spin 1s linear infinite; }
 
-/* Listen ⇄ book */
-.lh-book { margin-top: 8px; display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px 10px 14px; border-radius: 16px; text-align: left;
+/* Listen ⇄ book. The door back to the book is a slim row, not a
+   card (1.4.310, Oscar): born a card in 1.4.32 and grown to two
+   display lines in 1.4.43, it stood 68px tall and squeezed the
+   whole head. It is now one line at text size — an icon, the
+   book's name cut to the row, and its door word — about half the
+   height, still the whole row tappable. */
+.lh-book { margin-top: 8px; display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 10px 7px 12px; border-radius: 12px; text-align: left;
   background: color-mix(in srgb, var(--accent) 9%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); color: var(--accent);
   transition: background .2s, transform .2s var(--ease-spring); }
 .lh-book:active { transform: scale(.98); }
-.lh-book-t { flex: 1; min-width: 0; font-family: var(--font-display); font-size: 19px; line-height: 1.2; color: var(--text); text-wrap: balance; overflow-wrap: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lh-book-t { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.25; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lh-book-go { flex: none; font-size: 12.5px; font-weight: 700; letter-spacing: .02em; white-space: nowrap; }
 .bk-duo { display: flex; align-items: center; gap: 6px; flex: none; }
 .bk-duo-play { width: 44px; height: 44px; border-radius: 99px; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); box-shadow: 0 8px 22px -10px var(--accent-glow); }

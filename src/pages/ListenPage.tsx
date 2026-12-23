@@ -729,7 +729,7 @@ function ListenHead({ text, lang, playing, remaining }: { text: string; lang: La
       </div>
       {book
         ? <button className="lh-book" data-present="listen-back-to-book" onClick={backToBook} aria-label={t('Back to {title}', { title: book.title })}>
-            <BookOpen size={17} />
+            <BookOpen size={16} />
             <span className="lh-book-t" lang={lang}>{book.title}</span>
             <span className="lh-book-go">{t('Back to book')}</span>
           </button>

@@ -1,3 +1,50 @@
+1.4.310 — AIR UNDER THE BAR, THE BOOK DOOR SLIMMED (Oscar's
+photo and three points, 2026-12-22; page-only)
+
+Oscar's photo of his Listen head (a book's text loaded, the book
+titled by its long opening line) and three points: (1) «¿En qué
+momento esto se apretujó?» (2) «Ya no hay respiro porque todo está
+pegado a la línea divisora del encabezado.» (3) The «Volver al
+libro» element «bien podría ser un icono que no ocupe demasiado
+espacio como renglón, que sea bien definido, volver, o una puerta
+para volver al libro, se convirtió en una tarjeta que es demasiado
+alta, que hace que todo se apriete».
+
+## The moment, from the record
+
+- The door was BORN a card: 1.4.32 (2026-11-05) put the «Back to
+  book» card in the Listen head when Listen ⇄ book hopping landed.
+- It GREW in 1.4.43 (2026-11-06): the title's layout changed to two
+  balanced display lines — up to two lines at 19px, 68px of card.
+- The glue at the top is older and quieter: the page's top padding
+  is 4px and the head carried a -2px top margin, so the eyebrow
+  has lived 2px under the bar all along (measured on the bench:
+  2px of air). With the tall card under it, the whole head reads
+  squeezed against the divider.
+
+## The cure (styles.css + one icon size)
+
+- `.listen-head` margin-top -2px → 10px: the head now opens 14px
+  under the bar (page padding 4 + margin 10), measured on the bench.
+- `.lh-book` is a slim row now: padding 7px, radius 12, the title
+  one line at 15px/600 cut with an ellipsis (no display face, no
+  two-line clamp), the book icon at 16, «Volver al libro» still
+  its door word at the right, the whole row still the tap. Bench
+  height: 68px → 35px.
+- Nothing else moved: the eyebrow, the meta line, the editor and
+  the player keep their places; the wide layout's pill seat is
+  untouched.
+
+## Proof
+
+- Bench scenario logos310.mjs (Cyberpunk, a book behind the text,
+  its title a long opening line — his shape): BEFORE air 2px /
+  door 68px; AFTER air 14px / door 35px, photographed both ways
+  (logos310before-shots, logos310-shots).
+- Build's tsc clean; presentation suites 129/129; fence0 and
+  anchor fence exit 0. CSS does not reach the TS battery.
+- Page-only wave: no shell change, no APK.
+
 1.4.309 — THE COLD ENGINE CURED AT THE ENGINE (Oscar's report
 and ruling, 2026-12-22; page-only)
 
