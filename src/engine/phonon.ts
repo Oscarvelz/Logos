@@ -608,6 +608,21 @@ export function phononClear(maxPriority = Infinity) {
   }
 }
 
+/** Bury a language's instance even while a job stands on it
+ *  (1.4.309): the wedge cure's Phonon door. phononRelease refuses
+ *  mid-flight; a silence verdict can land while a prefetch job is
+ *  still standing on the instance, and the cure cannot wait for it.
+ *  The standing job's own run() settles through its timeout or its
+ *  result, and a result rendered by a buried instance is judged by
+ *  the caller's silence check like any other — nothing it can
+ *  return resurrects the instance, which is deleted first. */
+export function phononReset(lang: PhononLang) {
+  const tts = instances.get(lang)
+  instances.delete(lang)
+  if (tts) { try { tts.dispose() } catch { /* ignore */ } }
+  setLang(lang, { status: 'idle' })
+}
+
 /** Free a language's model from memory (it stays saved on the phone). */
 export function phononRelease(lang: PhononLang) {
   if (inFlight?.lang === lang) return

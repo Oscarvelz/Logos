@@ -9,8 +9,8 @@ import { settings } from '../lib/settings.ts'
 import { voiceById, type EngineKind } from '../lib/voices.ts'
 import { timeStretch } from '../lib/audio.ts'
 import { t } from '../lib/i18n.ts'
-import { pocket, pocketEnsure, pocketSynth, pocketPromote, pocketClear, pocketDelete, pocketCached, pocketCacheBytes, pocketRelease, onPocketBeforeLoad, POCKET_SIZE_MB, type PocketLang } from './pocket.ts'
-import { phonon, phononEnsure, phononSynth, phononPromote, phononClear, phononDelete, phononCached, phononCacheBytes, phononRelease, phononLoaded, onPhononBeforeLoad, PHONON_SIZE_MB } from './phonon.ts'
+import { pocket, pocketEnsure, pocketSynth, pocketPromote, pocketClear, pocketDelete, pocketCached, pocketCacheBytes, pocketRelease, pocketResetLang, onPocketBeforeLoad, POCKET_SIZE_MB, type PocketLang } from './pocket.ts'
+import { phonon, phononEnsure, phononSynth, phononPromote, phononClear, phononDelete, phononCached, phononCacheBytes, phononRelease, phononReset, phononLoaded, onPhononBeforeLoad, PHONON_SIZE_MB } from './phonon.ts'
 import { clearKeepStamps } from './keep.ts'
 
 export type ModelStatus = 'idle' | 'loading' | 'ready' | 'error'
@@ -238,6 +238,23 @@ const watchLoading = () => {
 }
 pocket.subscribe(watchLoading)
 phonon.subscribe(watchLoading)
+
+/** Bury the live instance behind a voice (1.4.309): the wedge
+ *  cure's one door. A synthesis that answers silence came from an
+ *  instance that still calls itself ready, so ensureModel — which
+ *  trusts the standing status — can never revive it; the instance
+ *  has to die first. Phonon disposes its instance, Pocket drops
+ *  its worker; either way the language returns to idle and the
+ *  next ensure loads the model fresh from the phone. The voice's
+ *  own engine and language are the ones buried — never the store's
+ *  active guess. */
+export function resetEngineFor(voice: string): void {
+  const kind = kindOf(voice)
+  const lang: PocketLang = voiceById(voice)?.lang === 'es' ? 'es' : 'en'
+  if (kind === 'phonon') phononReset(lang)
+  else pocketResetLang(lang)
+  engine.set(compute())
+}
 
 /** Load the voice (from the phone after the first download). */
 export function ensureModel(): Promise<void> {

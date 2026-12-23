@@ -8,7 +8,7 @@ import { feedAutoSpeed, freshAutoSpeed, countWords, type AutoSpeedState } from '
 import { toast } from '../components/ui.tsx'
 import { voiceById, type Lang } from '../lib/voices.ts'
 import { encodeWav, envelope, silence, trimSilence, concat, applyGain, levelGain } from '../lib/audio.ts'
-import { engine, ensureModel, synthesize, promote } from '../engine/engine.ts'
+import { engine, ensureModel, resetEngineFor, synthesize, promote } from '../engine/engine.ts'
 import { speakDevice, cancelDevice, deviceSpeechAvailable } from '../engine/device-voice.ts'
 import { stopClipPlayer, onClipPlay, clipPlayer, pauseClip, resumeClip, stepClip, currentClipRate } from './clip.ts'
 import { nowReadingFor } from '../lib/book/nowreading.ts'
@@ -243,6 +243,26 @@ let pending = new Map<number, { promise: Promise<Rendered>; ctrl: AbortControlle
 // Sentences the device voice already rescued once this session — a wedged
 // neural engine earns one rescue per sentence, never a loop.
 const fellBack = new Set<number>()
+// The device-voice episode (1.4.309, Oscar's chosen shape: «que cambie,
+// pero avise y vuelva sola»): while the device voice reads in his
+// voice's place, the episode stands open — its opening is announced
+// the moment it happens (a toast, where his eyes already are when he
+// listens), and its close is announced the moment the session hands
+// back to his own voice. One announcement per edge, never per
+// sentence: the flag is the memory that keeps it so.
+let deviceEpisode = false
+function enterDeviceEpisode(why: 'silence' | 'loading') {
+  if (deviceEpisode) return
+  deviceEpisode = true
+  toast(t(why === 'loading'
+    ? 'Your voice is still loading, so the device voice starts. Yours takes over as soon as it is ready.'
+    : 'Your voice stopped answering, so the device voice is reading for now.'))
+}
+function leaveDeviceEpisode() {
+  if (!deviceEpisode) return
+  deviceEpisode = false
+  toast(t('Your voice is back.'))
+}
 let session = 0
 let token = 0
 // 'pause' events are dispatched asynchronously, so count the pauses we cause
@@ -630,6 +650,7 @@ export async function play(from?: number) {
     const st = settings.get()
     if (st.autoDownload || engine.get().cached) ensureModel().catch(() => {})
     if (st.deviceFallback && deviceSpeechAvailable() && !cache.has(idx)) {
+      enterDeviceEpisode('loading')
       void playDevice(idx)
       return
     }
@@ -645,16 +666,27 @@ export async function play(from?: number) {
   await playIndex(idx, idx === s.current && seekFracFor === idx ? (s.seekFrac ?? 0) : 0)
 }
 
-/** The revival a silent render earns before any surrender
- *  (1.4.256): re-ensure the model, give the engine's worker a
- *  beat to thaw, and render the sentence once more. The failed
+/** The revival a silent render earns before any surrender. The
+ *  1.4.256 shape re-ensured the model and waited a beat — but
+ *  ensureModel trusts the standing status, and a wedged instance
+ *  still calls itself 'ready', so the revival rendered the sentence
+ *  again through the very instance that had just answered silence,
+ *  heard silence a second time, and surrendered the session to the
+ *  device voice (Oscar's report, twice over: the voice changed
+ *  without his leave and without a word). The 1.4.309 revival is a
+ *  real one: the instance behind the sentence's voice is buried
+ *  (resetEngineFor), the model loads fresh from the phone, and the
+ *  sentence is rendered once more by the new instance. The failed
  *  render cached nothing and its pending entry died with its
- *  promise, so the retry is a fresh synthesis. Returns null
- *  when the retry fails or the session has moved on — the
- *  caller then surrenders as 1.4.122 prescribed. */
+ *  promise, so the retry is a fresh synthesis. Returns null when
+ *  the retry fails or the session has moved on — the caller then
+ *  surrenders as 1.4.122 prescribed, and 309 makes that surrender
+ *  announce itself and hand the session back. */
 async function reviveRender(i: number, my: number): Promise<Rendered | null> {
+  const seg = listen.get().segments[i]
+  if (!seg) return null
+  resetEngineFor(voiceFor(sentenceLang(seg, settings.get().langMode)))
   try { await ensureModel() } catch { /* the retry judges by its own result */ }
-  await new Promise((res) => setTimeout(res, 600))
   if (my !== token || !listen.get().playing || listen.get().current !== i) return null
   try { return await render(i, PLAYHEAD_PRIORITY) } catch { return null }
 }
@@ -697,10 +729,12 @@ async function playIndex(i: number, startFrac = 0, startWord?: { w: number; word
       // the model re-ensured, a beat for the worker to thaw — and
       // the sentence is rendered once more in HIS voice. Only a
       // second silence surrenders, because 122's law also stands:
-      // never leave him in silence.
+      // never leave him in silence. (1.4.309: the revival itself is
+      // now the real reset — see reviveRender — and a surrender
+      // that still comes announces itself and hands back.)
       const again = await reviveRender(i, my)
       if (again) r = again
-      else if (handToShell(i)) return
+      else if (handToShell(i)) { enterDeviceEpisode('silence'); return }
       else {
         listen.set({ playing: false, buffering: false, error: (err as Error).message })
         return
@@ -709,6 +743,7 @@ async function playIndex(i: number, startFrac = 0, startWord?: { w: number; word
       // A wedged voice engine must never leave the listener in silence: the
       // device voice reads this sentence while the engine heals itself.
       fellBack.add(i)
+      enterDeviceEpisode('silence')
       void playDevice(i)
       return
     } else {
@@ -846,6 +881,7 @@ function advance() {
   const nxt = s.current + 1
   if (nxt >= s.segments.length) { finish(); return }
   if (s.mode === 'device' && !(neuralUsable() && cache.has(nxt))) { void playDevice(nxt); return }
+  if (s.mode === 'device') leaveDeviceEpisode()
   void playIndex(nxt)
 }
 
@@ -1122,10 +1158,18 @@ async function playDevice(i: number) {
   advance()
 }
 
-// Once the neural voice is ready mid-session, render ahead so the next sentence boundary can switch over.
+// While a device-voice episode runs, keep rendering ahead (1.4.309):
+// the switch back at a sentence boundary needs the next sentence
+// already rendered, and the old gate — prefetch only while the
+// cache stood completely empty — starved that return: the first
+// sentence anything cached closed the gate, so the session rode
+// the device voice to the end of the book. Prefetch now follows
+// the device session whenever the neural voice stands ready, and
+// advance() makes the switch at the first boundary the cache
+// covers, announcing the hand-back as it goes.
 engine.subscribe(() => {
   const s = listen.get()
-  if (engine.get().status === 'ready' && s.mode === 'device' && s.playing && pending.size === 0 && cache.size === 0) {
+  if (engine.get().status === 'ready' && s.mode === 'device' && s.playing) {
     prefetch(s.current + 1)
   }
 })

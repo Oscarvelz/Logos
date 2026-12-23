@@ -1,3 +1,88 @@
+1.4.309 — THE COLD ENGINE CURED AT THE ENGINE (Oscar's report
+and ruling, 2026-12-22; page-only)
+
+Oscar's report, two defects, one event: «La app me cambió la voz
+automáticamente, me pasó de la voz femenina que tenía y que uso siempre
+a la voz masculina. Creo que es la voz de refuerzo cuando la voz
+femenina no carga. El problema es que lo hace sin mi autorización y no
+me doy cuenta. También noté que volvió a darme el problema de quedarse
+parada antes de continuar reproduciendo.»
+
+## Diagnosis (read firsthand in the tree)
+
+- The road to the male voice: a neural render that returns silence
+  (the wedged-engine word — the app woken from the background, the
+  instance still frozen) went through 1.4.256's revival: ensureModel
+  + 600 ms + one retry. But ensureModel trusts the standing status,
+  and a wedged instance still calls itself 'ready' — the revival
+  rendered the sentence again through the SAME wedged instance,
+  heard silence a second time, and surrendered the whole session to
+  the shell's device voice via handToShell. That road is gated by
+  no setting and announced nothing; the only witness was a small
+  «Device voice ·» prefix in the remaining-time line.
+- The way back was starved: the engine.subscribe prefetch that feeds
+  the switch-back only ran while pending and cache stood completely
+  empty, so the first cached sentence closed the gate and the
+  session rode the device voice to the end of the book.
+- The stall is the device road's gait: one TTS call per sentence,
+  a start gap at every boundary — the second symptom of the same
+  surrender, not a separate break.
+
+## Oscar's ruling
+
+First shape chosen: «Que cambie, pero avise y vuelva sola» — then
+refined in the same breath: «O mejor aun, soluciona el problema del
+tiro del motor! Así no tiene que cambiar.» Cure the engine so the
+switch never has to happen; the announced, self-returning fallback
+stays as the last-resort net.
+
+## The cure
+
+1. **A silence verdict buries the instance** (the engine fix).
+   - pocket.ts: `pocketResetLang(lang)` — dropWorker's rescue shape:
+     an in-flight job is requeued at the head, never failed, and the
+     rescue pump re-runs it against the fresh worker.
+   - phonon.ts: `phononReset(lang)` — disposes the instance even
+     while a prefetch job stands on it (phononRelease refuses
+     mid-flight; the cure cannot wait); the standing job settles
+     through its own timeout/result and nothing it returns can
+     resurrect the deleted instance.
+   - engine.ts: `resetEngineFor(voice)` — the one door: buries the
+     voice's OWN engine and language, never the store's active guess.
+   - listen.ts `reviveRender` rewritten: reset the instance behind
+     the sentence's voice → ensureModel (a real fresh load from the
+     phone) → render once more. The 600 ms beat is gone; the fresh
+     load is the beat. Only a second silence — from a fresh engine —
+     surrenders.
+2. **The surrender announces itself and hands back** (the net).
+   - `enterDeviceEpisode` at the three device doors (the silence
+     surrender via handToShell, the error fallback, the play()
+     start door): one toast per episode — «Your voice stopped
+     answering, so the device voice is reading for now.» /
+     «Tu voz dejó de responder, así que por ahora lee la voz del
+     dispositivo.»; the start door carries its own honest text
+     (still loading, not stopped answering).
+   - The starved return is fed: the subscribe prefetch now follows
+     the device session whenever the neural voice stands ready
+     (the empty-cache gate is gone), and advance() announces the
+     hand-back — «Your voice is back.» / «Tu voz volvió.» — at the
+     first boundary the cache covers.
+
+## Proof
+
+- test/listen309.ts 8/8: both reset doors settle an empty stage to
+  'idle' without throwing; resetEngineFor routes a Phonon voice and
+  a Pocket voice to their own engines and leaves the engine store
+  coherent. The WASM loaders and Workers cannot run in node, so the
+  fresh load a reset makes necessary, and listen.ts's wiring, are
+  verified by reading — the house pattern for engine seams.
+- tsc clean; battery 69/72 by exit code (the 3 known non-runnable:
+  abbr1422, audit-wave3-library-import, mopup-m3); presentation
+  suites 129/129; fence0 and anchor fence exit 0.
+- Page-only wave: no shell change, no APK. His phone is the judge:
+  the next cold wake should heal in his own voice; if a surrender
+  ever survives the reset, it will announce itself and come back.
+
 1.4.308 — THE EAR READS THE LONGEST TEXT (Oscar's report
 and sí, 2026-12-20; page-only)
 

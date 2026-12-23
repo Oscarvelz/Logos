@@ -398,6 +398,14 @@ export function pocketClear(maxPriority = Infinity) {
   }
 }
 
+/** Bury one language's worker whole (1.4.309): the wedge cure's
+ *  Pocket door. dropWorker's no-failWith path is exactly the shape
+ *  wanted here — an in-flight job is requeued at the head, never
+ *  failed, and the rescue pump re-runs it against the fresh worker
+ *  this reset makes necessary; the language's status returns to
+ *  idle, so the next ensure spawns and loads from the top. */
+export function pocketResetLang(lang: PocketLang) { dropWorker(lang) }
+
 /** Free the models from memory (they stay saved on the phone), except one mid-sentence. */
 export function pocketRelease() {
   for (const l of [...workers.keys()]) if (inFlight?.lang !== l) dropWorker(l)
