@@ -1,5 +1,6 @@
 package com.oscarvelz.logos
 
+import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.app.ActivityOptions
@@ -33,6 +34,7 @@ import android.widget.ScrollView
 import android.widget.SeekBar
 import android.graphics.drawable.ClipDrawable
 import android.graphics.drawable.LayerDrawable
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.widget.Button
 import android.widget.FrameLayout
@@ -2341,6 +2343,11 @@ class BubbleService : Service() {
         nm.createNotificationChannel(NotificationChannel("bubble", "Floating bubble", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
         onNow = {
             updateBubbleRing()
+            // The loading breath's ear (1.4.316): every push
+            // carries ld — the engine loading, nothing sounding
+            // yet — and the breath is re-judged on it.
+            loadingAudio = runCatching { JSONObject(nowJson).optInt("ld", 0) == 1 }.getOrDefault(false)
+            judgeBreathing()
             refreshPanel()
             // The shade card follows the stage's owner too (T2-20):
             // every page push tells PlaybackService whether a
@@ -2752,7 +2759,7 @@ class BubbleService : Service() {
         }
         v.setOnTouchListener { _, e ->
             when (e.action) {
-                MotionEvent.ACTION_DOWN -> { wakeBubble(); longHit = false; handOnBubble = true; handDownAt = System.currentTimeMillis(); handler.removeCallbacks(dockRun); dockPending = false; handler.postDelayed(longRun, 500); downX = e.rawX; downY = e.rawY; startX = p.x; startY = p.y; moved = false; true }
+                MotionEvent.ACTION_DOWN -> { wakeBubble(); longHit = false; handOnBubble = true; judgeBreathing(); handDownAt = System.currentTimeMillis(); handler.removeCallbacks(dockRun); dockPending = false; handler.postDelayed(longRun, 500); downX = e.rawX; downY = e.rawY; startX = p.x; startY = p.y; moved = false; true }
                 MotionEvent.ACTION_MOVE -> {
                     val dx = e.rawX - downX; val dy = e.rawY - downY
                     if (Math.abs(dx) + Math.abs(dy) > dp(9)) moved = true
@@ -2779,6 +2786,7 @@ class BubbleService : Service() {
                 MotionEvent.ACTION_UP -> {
                     handler.removeCallbacks(longRun)
                     handOnBubble = false
+                    judgeBreathing()
                     // THE SEPARATION (1.4.236, Oscar): the gates and
                     // the gesture are two different intentions, and
                     // only one may take the release. A gate takes it
@@ -3209,6 +3217,7 @@ class BubbleService : Service() {
         docked = true
         seatBubbleInCorner(true)
         fadeBubbleTo(dockAlpha())
+        judgeBreathing()
     }
     private fun undockBubble() {
         handler.removeCallbacks(dockRun)
@@ -3218,6 +3227,7 @@ class BubbleService : Service() {
         seatBubbleInCorner(true)
         fadeBubbleTo(awakeAlpha())
         armDockTimer()
+        judgeBreathing()
     }
 
     private fun cornerSeat(corner: Int): Pair<Int, Int> {
@@ -3425,6 +3435,37 @@ class BubbleService : Service() {
      *  still judges the delivery by its own law — a manual catch
      *  with the queue on lines up at the tail, never substitutes
      *  (248/249) — so both stale directions land safe. */
+    // The loading breath (1.4.316, Oscar): while the engine is
+    // loading the audio of what he just asked for — the double
+    // tap's page, a pasted text — and nothing is sounding yet,
+    // the jewel breathes: a slow, slight swell and settle, so
+    // the hand can see the app working. The moment the sound
+    // starts, the breath stops and the jewel stands still.
+    // Scale only — opacity keeps its own single judge
+    // (stateAlpha), and the breath never runs docked, under
+    // the hand, or beside the open panel.
+    private var breatheSet: AnimatorSet? = null
+    private var loadingAudio = false
+
+    private fun judgeBreathing() {
+        val want = loadingAudio && bubble != null && !docked && panel == null && !handOnBubble
+        if (want && breatheSet == null) {
+            val v = bubble ?: return
+            val ax = ObjectAnimator.ofFloat(v, "scaleX", 1f, 1.07f).apply {
+                duration = 780; repeatCount = ObjectAnimator.INFINITE; repeatMode = ObjectAnimator.REVERSE
+                interpolator = AccelerateDecelerateInterpolator()
+            }
+            val ay = ObjectAnimator.ofFloat(v, "scaleY", 1f, 1.07f).apply {
+                duration = 780; repeatCount = ObjectAnimator.INFINITE; repeatMode = ObjectAnimator.REVERSE
+                interpolator = AccelerateDecelerateInterpolator()
+            }
+            breatheSet = AnimatorSet().apply { playTogether(ax, ay); start() }
+        } else if (!want && breatheSet != null) {
+            breatheSet?.cancel(); breatheSet = null
+            bubble?.scaleX = 1f; bubble?.scaleY = 1f
+        }
+    }
+
     private var pendingTapDeed: Runnable? = null
     private var pendingTapAt = 0L
     private val doubleTapWindowMs = 300L
@@ -4624,6 +4665,7 @@ class BubbleService : Service() {
         stage.setOnTouchListener { _, e -> if (e.action == MotionEvent.ACTION_OUTSIDE) { outsideClosedAt = System.currentTimeMillis(); if (queueListOpen) toggleQueueList() else collapsePanel(); true } else false }
         runCatching { w.addView(stage, p) }
         panel = stage
+        judgeBreathing()
         // The back key, heard by the window itself (1.4.279, Oscar):
         // the 1.4.274 ladder lives in the activity, so it only ever
         // heard the key inside the Logos app — over another app the
@@ -5506,6 +5548,7 @@ class BubbleService : Service() {
         hideNameTag()
         val v = panel
         panel = null; panelParams = null; titleV = null; subV = null; rateV = null; wheelIdx = -1; wheelLive = false; wheelStepsApplied = 0; toggleB = null; seekBar = null; seekHeld = false; spectrum = null; wordsV = null; gripV = null; lastWordsKey = ""; lastWi = -2; wordsScrollAnim?.cancel(); wordsScrollAnim = null; scrubTarget = -1; scrubMode = 0
+        judgeBreathing()
         queueBtnV = null; queueBadgeV = null; queueListV = null; queueRowsV = null; queueHeadV = null; queueClearV = null; queueListOpen = false; queueLeverV = null
         panelSeatAnim?.cancel(); panelSeatAnim = null
         // The shown-* diff memory describes these views (M-7): the
@@ -6014,6 +6057,7 @@ class BubbleService : Service() {
     }
 
     override fun onDestroy() {
+        breatheSet?.cancel(); breatheSet = null
         NativeSpeaker.shutdown()
         // The house is gone; its page dies with it (1.4.128) — a
         // parentless page would keep speaking with no switch left.

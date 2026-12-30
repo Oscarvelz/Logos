@@ -1,3 +1,60 @@
+1.4.316 — THE BUBBLE BREATHES WHILE THE ENGINE LOADS
+(Oscar's feedback: a gentle swell while the audio loads,
+still the moment it plays; 2026-12-29; shell wave, new
+APK via CI)
+
+Oscar's idea: after the double-tap or a paste, while the
+audio engine is working on the audio — loading it — the
+floating bubble should breathe gently, forward and back,
+as the visible sign that the app is working; when the
+playback begins, it stands still.
+
+## The truth the breath follows
+
+- The page's standing state push gains `ld`, computed by
+  loadingFlag at the push's own door. The store's `playing`
+  is no witness: a start stands `playing` from its first
+  breath, while the model loads and the sentences render.
+  The breath's truth is the work itself, before the first
+  sound: the session is active, no error stands, it has not
+  finished, and the engine is rendering (buffering) or
+  building the start's cushion (the preparation a paste sets
+  running before any play key). A latch in the push
+  (soundedKey, the session's textKey) stills the breath for
+  the session's life from its first sounding moment — a
+  later stall never breathes again, as he ordered: once it
+  begins to play, it stays still. The latch frees when the
+  session finishes or leaves the stage.
+- The shell (BubbleService.judgeBreathing): onNow reads ld
+  from every push and re-judges; the breath is an
+  AnimatorSet swelling the jewel to 1.07 and back over
+  780 ms, reversing, ease in-out, until the truth changes.
+  Scale only — opacity keeps its single judge (stateAlpha).
+  Gates, as told to Oscar before he approved: never docked,
+  never under the hand (touch down stills it, the release
+  re-judges), never beside the open panel. The judges also
+  ride dock/undock, the panel's birth (panel = stage) and
+  its collapse, and onDestroy cancels the set.
+
+## Proof
+
+- test/breathe316.ts 8/8: the truth table at the pure door
+  (rendering or cushion before the first sound breathes;
+  anything after it sounded, errored, finished or departed
+  stays still).
+- Bench (logos316.mjs): the grab road armed as in 315, the
+  pushes recorded off the bridge — the sequence ran
+  [0, 0, 1]: during the engine's loading attempt the page
+  pushed ld=1, the truth the bubble breathes on. The
+  animation itself is shell-side and is judged, like every
+  shell deed, on his phone; the bench's engine cannot load
+  its model, which is also why the attempt's window is the
+  witness and not a full play.
+- Battery 73/76 by exit code (the 3 known non-runnable);
+  presentation 129/129; fence0 and anchor fence GREEN.
+- The Kotlin compiles in CI (this wave moves
+  BubbleService.kt).
+
 1.4.315 — THE DOUBLE-TAP IS THE WHOLE PETITION
 (take the link, paste it, press play in the bubble;
 the text plays without opening the app; 2026-12-29;

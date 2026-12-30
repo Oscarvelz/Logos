@@ -177,6 +177,20 @@ function queueTitle(text: string): string {
 }
 
 /** A clipboard text takes the stage: it replaces what was playing, with an Undo. */
+/** The loading breath's truth (1.4.316, Oscar): the engine is
+ *  working on the audio — rendering (buffering) or building
+ *  the start's cushion — for a session that has not sounded
+ *  yet. The store's `playing` is no witness here: a start
+ *  stands `playing` from its first breath, while the model
+ *  loads and the sentences render. What stills the jewel is
+ *  the first sound itself, latched by the caller in
+ *  `sounded`: once this session has sounded, no later stall
+ *  breathes again — when it begins to play, it stays still,
+ *  as he ordered. An errored or finished session never
+ *  breathes: those have their own announcements. */
+export const loadingFlag = (s: { buffering: boolean; cushion: boolean; active: boolean; error: boolean; finished: boolean; sounded: boolean }): number =>
+  s.active && !s.error && !s.finished && !s.sounded && (s.buffering || s.cushion) ? 1 : 0
+
 export function playClipboardText(raw: string) {
   const text = raw.trim()
   if (!text) return
@@ -1121,6 +1135,12 @@ export function initBubble() {
   // re-analysed the whole text (keywords, names) on every player tick, and the
   // main thread paid for it everywhere: switches and the nav felt drunk.
   let last = ''
+  // The loading breath's latch (1.4.316): the key of the
+  // session that has sounded. Once a session sounds, its
+  // later stalls never breathe again; the latch resets when
+  // the session finishes or leaves the stage, so the next
+  // play breathes on its own load.
+  let soundedKey = ''
   let titleForText: string | null = null
   let titleForActive = false
   let titleCached = ''
@@ -1232,6 +1252,13 @@ export function initBubble() {
       try { d.bubbleNow?.(key) } catch { /* ignore */ }
       return
     }
+    // The breath's latch (1.4.316): a standing start with
+    // nothing buffering is the sound flowing — latch the
+    // session as sounded, so its later stalls stay still. A
+    // finished or departed session frees the latch for the
+    // next play's own load.
+    if (s.active && s.playing && !s.buffering && s.text) soundedKey = textKey(s.text)
+    if (!s.active || s.finished) soundedKey = ''
     const info = {
       // Sound only (1.4.173): buffering rides its own `busy` flag
       // below; counting it as playing kept the shell's watches and
@@ -1240,6 +1267,11 @@ export function initBubble() {
       // autoplay on the card's side.
       playing: s.playing,
       busy: s.buffering && !s.cushion,
+      // The loading breath's flag (1.4.316, Oscar): the engine
+      // is loading audio and nothing is sounding yet — the
+      // shell breathes the bubble on this truth and stills it
+      // the moment the sound starts.
+      ld: loadingFlag({ buffering: s.buffering, cushion: !!s.cushion, active: s.active, error: !!s.error, finished: s.finished, sounded: !!s.text && soundedKey === textKey(s.text) }),
       // The session's error, as a flag (1.4.125): quiet-with-error is a
       // failure asking for the rescue floor; quiet-without is his pause.
       err: s.error ? 1 : 0,
