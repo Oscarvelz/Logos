@@ -22,6 +22,7 @@ import { books, getBook, getContent } from './books.ts'
 import { playBook } from './book/playbook.ts'
 import { t } from './i18n.ts'
 import { playClip, clipPlayer, pauseClip, resumeClip, seekClip, onClipEnded } from '../player/clip.ts'
+import { fetchWebText, normalizeUrl } from './webtext.ts'
 import { loadSessionResume } from './resume.ts'
 import { estimateSeconds } from './text.ts'
 import { toast, confirmAsk } from '../components/ui.tsx'
@@ -35,6 +36,8 @@ type DroidBubble = {
   bubbleAuto?: () => boolean
   bubbleNow?: (json: string) => void
   bubbleClip?: () => string
+  bubbleGrab?: () => string
+  bubbleGrabResult?: (ok: boolean) => void
   bubbleWantClip?: () => boolean
   bubbleSeek?: () => string
   bubbleRate?: () => string
@@ -1075,6 +1078,43 @@ export function initBubble() {
   addEventListener('focus', pullClip)
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pullClip() })
   pullClip()
+
+  // The double-tap's link (1.4.315, Oscar): the double-tap IS
+  // the petition — take the link, paste it, and press play in
+  // the bubble. The shell's eyes took the link of the page in
+  // front and it waits in the grab slot; the page pulls it,
+  // converts it here in the background, and the converted
+  // text takes the paste road (playClipboardText): the stage,
+  // playing, with the interrupted session under its card. No
+  // opening the app, no confirmation, no play key — and it
+  // plays directly even with the queue on, because the
+  // double-tap is a play order, not an arrival. A failure is
+  // reported back to the shell, which says it where he
+  // stands; success answers with the audio itself.
+  let grabBusy = false
+  const pullGrab = async () => {
+    if (grabBusy) return
+    let raw = ''
+    try { raw = d.bubbleGrab?.() ?? '' } catch { return }
+    if (!raw) return
+    let url = ''
+    try { url = (JSON.parse(raw) as { u?: string }).u ?? '' } catch { return }
+    const norm = normalizeUrl(url)
+    if (!norm) { try { d.bubbleGrabResult?.(false) } catch { /* ignore */ } return }
+    grabBusy = true
+    try {
+      const r = await fetchWebText(norm)
+      if (!r.text.trim()) throw new Error('empty page')
+      playClipboardText(r.text)
+      try { d.bubbleGrabResult?.(true) } catch { /* ignore */ }
+    } catch {
+      try { d.bubbleGrabResult?.(false) } catch { /* ignore */ }
+    } finally { grabBusy = false }
+  }
+  addEventListener('logosandroid-grab', () => void pullGrab())
+  addEventListener('focus', () => void pullGrab())
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) void pullGrab() })
+  void pullGrab()
 
   // What the bubble's panel shows: the title, the sentence, the play state.
   // 1.4.64: the title is computed ONCE per text and cached — the first version

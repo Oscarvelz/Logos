@@ -1103,6 +1103,17 @@ class MainActivity : Activity() {
          *  landing mid-pull can neither be destroyed by it nor have
          *  its key committed unheard. */
         @JavascriptInterface fun bubbleClip(): String = BubbleService.takeClip(this@MainActivity)
+
+        /** The double-tap's catch (1.4.315): the link the eyes
+         *  took, pulled once by the page, which converts it in
+         *  the background and plays it; and the page's verdict
+         *  door, so a failed conversion is spoken where he
+         *  stands instead of dying in silence. */
+        @JavascriptInterface fun bubbleGrab(): String = BubbleService.takeGrab()
+
+        @JavascriptInterface fun bubbleGrabResult(ok: Boolean) {
+            BubbleService.grabResult(this@MainActivity, ok)
+        }
     }
 
     /** The app updates itself: if GitHub has a newer android-N build, offer it and install it in place. */

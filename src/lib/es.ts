@@ -238,7 +238,7 @@ export const ES: Record<string, string> = {
   'How much shows when hidden': 'Cuánto se muestra al esconderse',
   'Separate the taps': 'Separar los toques',
   "Double-tap: take the page's link": 'Doble toque: tomar el enlace de la página',
-  'On: two quick taps on the bubble take the link of the page in front of you and open it in the converter, like a pasted link. While it is on, a single tap answers a beat later. Off: the tap answers at once, as before.': 'Encendido: dos toques rápidos en la burbuja toman el enlace de la página que tienes al frente y lo abren en el convertidor, como un enlace pegado. Mientras está encendido, el toque simple responde un instante después. Apagado: el toque responde al momento, como antes.',
+  'On: two quick taps on the bubble take the link of the page in front of you, paste it and press play: its text starts playing without opening Logos. While it is on, a single tap answers a beat later. Off: the tap answers at once, as before.': 'Encendido: dos toques rápidos en la burbuja toman el enlace de la página que tienes al frente, lo pegan y le dan a reproducir: su texto comienza a sonar sin abrir Logos. Mientras está encendido, el toque simple responde un instante después. Apagado: el toque responde al momento, como antes.',
   'Link access': 'Acceso a enlaces',
   "Android has not granted it yet. Turn on Logos in the Accessibility settings: it reads only the address bar, only when you double-tap.": 'Android aún no lo ha concedido. Activa Logos en los ajustes de Accesibilidad: solo lee la barra de direcciones, solo cuando haces el doble toque.',
   'Link access: granted.': 'Acceso a enlaces: concedido.',

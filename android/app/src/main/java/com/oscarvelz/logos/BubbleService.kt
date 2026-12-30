@@ -638,6 +638,42 @@ class BubbleService : Service() {
                 }
             }
         }
+        /** The double-tap's catch (1.4.315): the link the eyes
+         *  took, waiting for the page to pull it through
+         *  Bridge.bubbleGrab — the clip's own road, a separate
+         *  slot because a link is not a text: the page converts
+         *  it first, then plays it. One at a time; a second
+         *  double-tap replaces a link nobody took. The pull
+         *  clears it, so the fallback watch in grabForegroundLink
+         *  can tell a taken link from a dead page. */
+        @Volatile private var grabUrl: String? = null
+        @Volatile private var grabAt = 0L
+
+        fun offerGrab(url: String) {
+            grabUrl = url; grabAt = System.currentTimeMillis()
+        }
+
+        fun takeGrab(): String {
+            val u = grabUrl ?: return ""
+            grabUrl = null
+            if (System.currentTimeMillis() - grabAt > 30_000) return ""
+            return JSONObject().put("u", u).toString()
+        }
+
+        fun grabWaiting(): Boolean =
+            grabUrl != null && System.currentTimeMillis() - grabAt <= 30_000
+
+        fun spendGrab() { grabUrl = null }
+
+        /** The page's verdict on a taken link (1.4.315): the
+         *  conversion failed, so the bubble says it where he
+         *  stands — a deed he ordered must not die in silence
+         *  inside another app. Success needs no word: the
+         *  audio itself is the answer. */
+        fun grabResult(c: Context, ok: Boolean) {
+            if (!ok) Toast.makeText(c, s("I could not bring that page's text.", "No pude traer el texto de esa página."), Toast.LENGTH_LONG).show()
+        }
+
         /** Latest player state pushed by the page (JSON: playing, active, title, sub). */
         var nowJson = ""
             set(value) {
@@ -3424,12 +3460,14 @@ class BubbleService : Service() {
         pendingTapDeed = null; pendingTapAt = 0L
     }
 
-    /** The double-tap's deed (1.4.314): take the link of the
-     *  page standing in front and bring it into Logos on the
-     *  share road — where the page converter takes it, the
-     *  pasted link's own road (1.4.313). When the eyes are not
-     *  enabled, the bubble says where the grant lives instead
-     *  of failing in silence; when there is no link to take, it
+    /** The double-tap's deed (1.4.314, background since
+     *  1.4.315): take the link of the page standing in front
+     *  and hand it to the page, which converts it and plays it
+     *  without the app ever opening; the share road into the
+     *  app (1.4.313) stands as the fallback for a page that is
+     *  not alive to take it. When the eyes are not enabled,
+     *  the bubble says where the grant lives instead of
+     *  failing in silence; when there is no link to take, it
      *  says so once and nothing else happens. */
     private fun grabForegroundLink() {
         if (!LinkGrabService.enabled(this)) {
@@ -3444,6 +3482,26 @@ class BubbleService : Service() {
         cheer()
         val host = runCatching { java.net.URI(url).host }.getOrNull() ?: url
         Toast.makeText(this, s("Link taken: $host", "Enlace tomado: $host"), Toast.LENGTH_SHORT).show()
+        // The deed in the background (1.4.315, Oscar): the link
+        // waits in the grab slot and the page is poked; the page
+        // converts it and plays it where he stands — the app
+        // never opens, nothing asks him anything. If nobody
+        // takes the link within the beat, the page is not alive
+        // to convert, and the deed falls back to the 314 road:
+        // the app opens with the converter standing.
+        offerGrab(url)
+        poke?.invoke("grab")
+        handler.postDelayed({
+            if (grabWaiting()) {
+                spendGrab()
+                openLinkInApp(url)
+            }
+        }, 2500)
+    }
+
+    /** The 314 road, kept as the fallback: bring Logos up with
+     *  the link on the share road, whose converter takes it. */
+    private fun openLinkInApp(url: String) {
         runCatching {
             startActivity(Intent(this, MainActivity::class.java).apply {
                 action = Intent.ACTION_SEND

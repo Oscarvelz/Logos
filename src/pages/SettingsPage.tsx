@@ -19,7 +19,7 @@ import { PresentationSearch } from '../lib/presentation-search.tsx'
 import { launchPresentation } from '../lib/presentation-host.tsx'
 import { pronEntries, savePronEntries, type PronEntry } from '../lib/pronounce.ts'
 
-const VERSION = '1.4.314'
+const VERSION = '1.4.315'
 
 /** Running inside the Logos Android app (its WebView has no browser voices, and its storage is the app's own). */
 const IN_APP = /LogosAndroid/.test(navigator.userAgent)
@@ -736,7 +736,7 @@ export function SettingsPage() {
         <div className="list-row">
           <div className="grow">
             <div className="t">{t("Double-tap: take the page's link")}</div>
-            <div className="d">{t('On: two quick taps on the bubble take the link of the page in front of you and open it in the converter, like a pasted link. While it is on, a single tap answers a beat later. Off: the tap answers at once, as before.')}</div>
+            <div className="d">{t('On: two quick taps on the bubble take the link of the page in front of you, paste it and press play: its text starts playing without opening Logos. While it is on, a single tap answers a beat later. Off: the tap answers at once, as before.')}</div>
           </div>
           <Switch label={t("Double-tap: take the page's link")} on={st.bubbleDoubleTapLink} onChange={(v) => settings.set({ bubbleDoubleTapLink: v })} />
         </div>

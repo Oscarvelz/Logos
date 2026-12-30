@@ -71,9 +71,12 @@ export type Settings = {
   /** Double-tap takes the page's link (1.4.314, Oscar): ON =
    *  two quick taps on the bubble read the address bar of the
    *  app in front (through the accessibility service he
-   *  enables in Android) and bring its link into the page
-   *  converter, like a pasted link. ON by default; his switch
-   *  turns it off, and the tap then answers at once as before. */
+   *  enables in Android) and take its link. Since 1.4.315 the
+   *  double-tap is the whole petition — take, paste, play:
+   *  the page converts the link in the background and its
+   *  text starts playing without opening the app. ON by
+   *  default; his switch turns it off, and the tap then
+   *  answers at once as before. */
   bubbleDoubleTapLink: boolean
   /** Hide while playing (1.4.270, Oscar): ON = once playback
    *  starts, the bubble hides at its edge after its usual wait

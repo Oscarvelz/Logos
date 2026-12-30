@@ -1,3 +1,64 @@
+1.4.315 — THE DOUBLE-TAP IS THE WHOLE PETITION
+(take the link, paste it, press play in the bubble;
+the text plays without opening the app; 2026-12-29;
+shell wave, new APK via CI)
+
+Oscar's refinement of his 314 idea, in his words: the double
+click is the petition to take the link, paste it, and press
+play in the bubble. So the double-tap no longer opens the
+app: the link is converted in the background and its text
+starts playing where he stands — no opening Logos, no
+confirmation, no play key pressed by hand.
+
+## How the deed runs
+
+- The shell (BubbleService.grabForegroundLink): the eyes
+  take the link as in 314; the link now waits in a grab slot
+  (offerGrab, the clip slot's sibling: one at a time, a
+  30-second life, the pull clears it) and the page is poked
+  with 'grab' through the standing poke door. A watch at
+  2.5 seconds: if nobody took the link, the page is not
+  alive to convert, the slot is spent and the deed falls
+  back to the 314 road — the app opens with the converter
+  standing (openLinkInApp, kept whole). A taken link never
+  falls back: the conversion may take longer than the beat,
+  and the deed is already in the page's hands.
+- The page (bubble.ts pullGrab, beside the clip consumer,
+  pulled on the poke, on focus, on visibility and at start):
+  normalizeUrl, then the converter's own fetchWebText, then
+  playClipboardText — the paste road itself: the converted
+  text takes the stage and plays, the interrupted session
+  under its resume card, the draft under its Undo. The
+  double-tap is a play order, not an arrival, so it plays
+  directly even with the copy queue on. The verdict rides
+  back through bubbleGrabResult: a failed conversion makes
+  the shell say «No pude traer el texto de esa página»
+  where he stands; success needs no word, the audio is the
+  answer.
+- The Settings description now tells the new truth (the
+  text starts playing without opening Logos); the switch,
+  its default and the grant row are 314's, untouched.
+
+## Proof
+
+- test/grab315.ts 7/7 at the real doors (stub bridge and a
+  stub Jina relay feeding the real fetchWebText): a taken
+  link converts and holds the stage, success reported; a
+  failed conversion reports false and leaves the stage
+  untouched; with the queue on, the grab takes the stage at
+  once and lines nothing up.
+- Bench (logos315.mjs): the poke alone — no tap anywhere —
+  left Listen standing with the converted article loaded
+  and the player at sentence 1 of 6 preparing the audio; no
+  converter sheet ever opened. The bench's red engine lines
+  are the headless shell's known limit (it cannot download
+  the voice model); the stage and the play order are the
+  wave's witnesses. Photo ~/workspace/logos315-shots/.
+- Battery 72/75 by exit code (the 3 known non-runnable);
+  presentation 129/129; fence0 and anchor fence GREEN.
+- The Kotlin compiles in CI, as always; the gesture over a
+  real browser is judged on his phone.
+
 1.4.314 — THE DOUBLE-TAP TAKES THE PAGE'S LINK
 (Oscar's idea, with his switch: on by default, his to
 turn off; 2026-12-29; shell wave, new APK via CI)
