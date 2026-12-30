@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="link_grab_description">Lets Logos take the link of the page you are viewing when you double-tap the bubble. It reads only the address bar, only at that moment.</string>
+</resources>

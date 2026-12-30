@@ -1002,6 +1002,7 @@ class MainActivity : Activity() {
                 if (j.has("np")) NotifStore.setLine(this@MainActivity, j.optInt("np", 0) == 1)
                 if (j.has("na")) NotifStore.setSelected(this@MainActivity, j.optString("na", "[]"))
                 if (j.has("mx")) PlaybackService.setMix(this@MainActivity, j.optInt("mx", 0) == 1)
+                if (j.has("dt")) BubbleService.setDoubleTapLink(this@MainActivity, j.optInt("dt", 1) == 1)
                 if (j.has("jb") || j.has("jf")) BubbleService.setJump(this@MainActivity, j.optInt("jb", 15), j.optInt("jf", 30))
                 if (j.has("th")) BubbleService.setTheme(this@MainActivity, j.optString("th", "dark"))
             }
@@ -1018,6 +1019,19 @@ class MainActivity : Activity() {
         @JavascriptInterface fun bubbleOpenNotifAccess() {
             runCatching {
                 startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
+
+        /** The double-tap's eyes (1.4.314): whether his hand has
+         *  enabled the link service in the system's settings,
+         *  and the door to that screen — the grant is given once,
+         *  there, never inside Logos. Mirrors the ear's pair. */
+        @JavascriptInterface fun bubbleA11yAccess(): String =
+            JSONObject().put("granted", LinkGrabService.enabled(this@MainActivity)).toString()
+
+        @JavascriptInterface fun bubbleOpenA11yAccess() {
+            runCatching {
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
         }
 

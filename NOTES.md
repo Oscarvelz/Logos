@@ -1,3 +1,87 @@
+1.4.314 — THE DOUBLE-TAP TAKES THE PAGE'S LINK
+(Oscar's idea, with his switch: on by default, his to
+turn off; 2026-12-29; shell wave, new APK via CI)
+
+Oscar's idea, approved with his adjustment: in the browser,
+pull the bubble out and double-tap it; the bubble takes the
+URL of the page in front — no manual copy, no trip to the
+address bar — and the link converts to text like a pasted
+link. The gesture is a setting: on by default, his switch
+turns it off.
+
+## The shell (this wave moves android/: new APK via CI)
+
+- LinkGrabService.kt (new): an AccessibilityService that
+  does NOTHING on its own — no event is read, no window is
+  watched. It exists so the shell may answer the one
+  on-demand question the double-tap asks: what does the
+  front app's address bar say. Known bars first (Chrome and
+  the Chromium family's id/url_bar, Samsung Internet's
+  location_bar_edit_text, Opera's url_field, Firefox's
+  mozac_browser_toolbar_url_view), then a generic walk: the
+  link-shaped text standing highest in the window, an
+  editable field preferred, capped at 600 nodes. Our own app
+  in front yields nothing. Declared in the manifest with its
+  config (res/xml/link_grab_config.xml) and a plain
+  description (res/values/strings.xml): «It reads only the
+  address bar, only at that moment.» Enabled by his hand
+  alone in Android's Accessibility settings; Logos only
+  checks (LinkGrabService.enabled) and opens the door
+  (bubbleA11yAccess / bubbleOpenA11yAccess, the ear's pair
+  mirrored).
+- The tap judge (BubbleService.tapBubble): with the choice
+  on, a clean tap's deed waits 300 ms; a second clean tap
+  inside the beat cancels the deed and grabs instead. With
+  the choice off, the tap runs its deed at once, exactly as
+  before. A drag spends the wait (cancelPendingTap on the
+  first move). The old deed stands untouched as
+  tapBubbleDeed. The price was told to Oscar before he
+  approved: while the choice is on, a single tap answers a
+  beat later.
+- grabForegroundLink: eyes off → a long toast saying where
+  the grant lives (never a silent failure); no link → a
+  short toast and nothing else; a link → the rings answer,
+  a toast names the host taken, and MainActivity is brought
+  up on the ACTION_SEND road with the link as EXTRA_TEXT —
+  the share road of 1.4.313, whose converter takes it from
+  there. No new page machinery.
+- The look gains dt: BubbleService.setDoubleTapLink /
+  doubleTapLink (prefs «bubble», behavior_dt_link, default
+  TRUE), read live at each tap.
+
+## The page
+
+- settings.bubbleDoubleTapLink (default true, persisted);
+  pushLook carries dt in both the JSON and the dedupe key
+  (the 269 law).
+- Settings, in the floating-player card between «Separate
+  the taps» and «Hide while playing»: «Double-tap: take the
+  page's link» / «Doble toque: tomar el enlace de la
+  página», its description carrying the whole truth (what it
+  does, the beat a single tap waits, what off means). Under
+  it, in the app only: the grant row while Android has not
+  granted the access (with the door to the system screen),
+  and the quiet «Link access: granted.» line once it stands.
+
+## Proof and bounds
+
+- Page: tsc clean in the build; battery 71/74 by exit code
+  (the 3 known non-runnable); presentation 129/129; fence0
+  and anchor fence GREEN.
+- Bench photo (Cyberpunk, Spanish): the row stands in its
+  family with the switch ON (aria-checked true, measured),
+  ~/workspace/logos314-shots/01-doubletap-setting.png.
+- The Kotlin compiles only in CI (the house's compiler of
+  record for the shell): the APK and its run are this wave's
+  remaining proof, and the gesture itself is judged on his
+  phone — the bench cannot double-tap a real bubble over a
+  real browser.
+- Named bounds: what the bar shows is what is taken (a
+  browser that displays only the host gives the host, and
+  the converter opens the site's front); an app that is not
+  a browser has no address bar to take from, and the bubble
+  says so.
+
 1.4.313 — A SHARED LINK CONVERTS LIKE A PASTED LINK
 (Oscar: the APK, and browser shares converting to text;
 2026-12-29; page-only, the shell already carried the door)

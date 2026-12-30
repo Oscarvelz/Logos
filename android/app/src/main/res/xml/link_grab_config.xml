@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The double-tap's eyes (1.4.314): window content is
+     retrievable so the one on-demand read can walk the front
+     app's address bar. No event type is subscribed in earnest:
+     the service never reads events, it answers only when the
+     bubble's double-tap asks. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagRetrieveInteractiveWindows"
+    android:canRetrieveWindowContent="true"
+    android:notificationTimeout="50"
+    android:description="@string/link_grab_description" />

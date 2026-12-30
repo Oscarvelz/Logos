@@ -94,6 +94,21 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+        <!-- The double-tap's eyes (1.4.314): bound only after Oscar enables it in the
+             system's Accessibility settings; it reads nothing until the bubble's
+             double-tap asks for the front page's link. -->
+        <service
+            android:name=".LinkGrabService"
+            android:exported="true"
+            android:label="Logos"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/link_grab_config" />
+        </service>
         <!-- The bubble's invisible clipboard reader: takes the focus for a blink, reads, finishes. -->
         <activity
             android:name=".ClipActivity"

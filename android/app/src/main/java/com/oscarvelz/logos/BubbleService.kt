@@ -989,6 +989,13 @@ class BubbleService : Service() {
         @Volatile var behaviorHook: (() -> Unit)? = null
         fun separateTaps(c: Context) = prefs(c).getBoolean("behavior_split_taps", false)
         fun hideWhilePlaying(c: Context) = prefs(c).getBoolean("behavior_hide_playing", false)
+        /** The double-tap link (1.4.314, Oscar): on by default,
+         *  his switch in Settings turns it off. Read live at
+         *  each tap, so the switch answers at once. */
+        fun doubleTapLink(c: Context) = prefs(c).getBoolean("behavior_dt_link", true)
+        fun setDoubleTapLink(c: Context, on: Boolean) {
+            prefs(c).edit().putBoolean("behavior_dt_link", on).apply()
+        }
         fun setBehavior(c: Context, split: Boolean, hidePlaying: Boolean) {
             prefs(c).edit().putBoolean("behavior_split_taps", split).putBoolean("behavior_hide_playing", hidePlaying).apply()
             behaviorHook?.invoke()
@@ -2713,7 +2720,7 @@ class BubbleService : Service() {
                 MotionEvent.ACTION_MOVE -> {
                     val dx = e.rawX - downX; val dy = e.rawY - downY
                     if (Math.abs(dx) + Math.abs(dy) > dp(9)) moved = true
-                    if (moved) handler.removeCallbacks(longRun)
+                    if (moved) { handler.removeCallbacks(longRun); cancelPendingTap() }
                     if (moved) {
                         // A drag that takes hold of the docked
                         // sliver carries the whole jewel again
@@ -3382,7 +3389,71 @@ class BubbleService : Service() {
      *  still judges the delivery by its own law — a manual catch
      *  with the queue on lines up at the tail, never substitutes
      *  (248/249) — so both stale directions land safe. */
+    private var pendingTapDeed: Runnable? = null
+    private var pendingTapAt = 0L
+    private val doubleTapWindowMs = 300L
+
+    /** The tap judge (1.4.314, Oscar): with the double-tap link
+     *  on — his choice, on by default — a clean tap's deed waits
+     *  one beat. If a second clean tap lands inside the beat,
+     *  the deed is cancelled and the double-tap takes the link
+     *  of the page in front instead. With the choice off, the
+     *  tap runs its deed at once, exactly as it always did. A
+     *  drag spends the wait (cancelPendingTap, on the move): the
+     *  hand meant the drag, not a tap. The wait is the price he
+     *  was told: while the choice is on, the panel answers a
+     *  beat later. */
     private fun tapBubble() {
+        if (!doubleTapLink(this)) { tapBubbleDeed(); return }
+        val now = System.currentTimeMillis()
+        val pending = pendingTapDeed
+        if (pending != null && now - pendingTapAt <= doubleTapWindowMs) {
+            handler.removeCallbacks(pending)
+            pendingTapDeed = null; pendingTapAt = 0L
+            grabForegroundLink()
+            return
+        }
+        pendingTapAt = now
+        val deed = Runnable { pendingTapDeed = null; pendingTapAt = 0L; tapBubbleDeed() }
+        pendingTapDeed = deed
+        handler.postDelayed(deed, doubleTapWindowMs)
+    }
+
+    private fun cancelPendingTap() {
+        pendingTapDeed?.let { handler.removeCallbacks(it) }
+        pendingTapDeed = null; pendingTapAt = 0L
+    }
+
+    /** The double-tap's deed (1.4.314): take the link of the
+     *  page standing in front and bring it into Logos on the
+     *  share road — where the page converter takes it, the
+     *  pasted link's own road (1.4.313). When the eyes are not
+     *  enabled, the bubble says where the grant lives instead
+     *  of failing in silence; when there is no link to take, it
+     *  says so once and nothing else happens. */
+    private fun grabForegroundLink() {
+        if (!LinkGrabService.enabled(this)) {
+            Toast.makeText(this, s("Turn on Logos link access in Android's Accessibility settings so the bubble can take the page's link.", "Activa el acceso a enlaces de Logos en los ajustes de Accesibilidad de Android para que la burbuja pueda tomar el enlace de la página."), Toast.LENGTH_LONG).show()
+            return
+        }
+        val url = LinkGrabService.grabUrl()
+        if (url == null) {
+            Toast.makeText(this, s("No link found on this page.", "No encontré un enlace en esta página."), Toast.LENGTH_SHORT).show()
+            return
+        }
+        cheer()
+        val host = runCatching { java.net.URI(url).host }.getOrNull() ?: url
+        Toast.makeText(this, s("Link taken: $host", "Enlace tomado: $host"), Toast.LENGTH_SHORT).show()
+        runCatching {
+            startActivity(Intent(this, MainActivity::class.java).apply {
+                action = Intent.ACTION_SEND
+                putExtra(Intent.EXTRA_TEXT, url)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            })
+        }
+    }
+
+    private fun tapBubbleDeed() {
         // A tap on the docked bubble brings the jewel back out
         // (1.4.258 — «para tocarlo y abrirlo rápidamente»). Since
         // 1.4.266 (Oscar) the tap is also a play order when the

@@ -68,6 +68,13 @@ export type Settings = {
    *  the panel, as the tap always did. OFF = the tap as it
    *  stands (a standing player starts on the wake tap). */
   bubbleSeparateTaps: boolean
+  /** Double-tap takes the page's link (1.4.314, Oscar): ON =
+   *  two quick taps on the bubble read the address bar of the
+   *  app in front (through the accessibility service he
+   *  enables in Android) and bring its link into the page
+   *  converter, like a pasted link. ON by default; his switch
+   *  turns it off, and the tap then answers at once as before. */
+  bubbleDoubleTapLink: boolean
   /** Hide while playing (1.4.270, Oscar): ON = once playback
    *  starts, the bubble hides at its edge after its usual wait
    *  and the audio keeps playing; when the audio ends it stays
@@ -169,6 +176,7 @@ const DEFAULTS: Settings = {
   dockAlpha: 40,
   dockShow: 50,
   bubbleSeparateTaps: false,
+  bubbleDoubleTapLink: true,
   bubbleHideWhilePlaying: false,
   autoSpeed: false,
   autoSpeedEvery: 500,
@@ -263,7 +271,7 @@ function load(): Settings {
     if (!['en', 'es', 'auto'].includes(out.langMode)) out.langMode = DEFAULTS.langMode
     if (!['mp3', 'wav'].includes(out.format)) out.format = DEFAULTS.format
     if (!['s', 'm', 'l'].includes(out.bubbleSize)) out.bubbleSize = DEFAULTS.bubbleSize
-    for (const k of ['autoDownload', 'deviceFallback', 'bubbleOn', 'bubbleAuto', 'copyQueue', 'queueAnnounce', 'queueNewestFirst', 'bubbleText', 'highlight', 'dockFade', 'bubbleSeparateTaps', 'bubbleHideWhilePlaying', 'notifListen', 'notifLine', 'autoSpeed', 'mixAudio', 'skipParens', 'skipBrackets', 'skipBraces', 'skipLinks'] as const) {
+    for (const k of ['autoDownload', 'deviceFallback', 'bubbleOn', 'bubbleAuto', 'copyQueue', 'queueAnnounce', 'queueNewestFirst', 'bubbleText', 'highlight', 'dockFade', 'bubbleSeparateTaps', 'bubbleHideWhilePlaying', 'bubbleDoubleTapLink', 'notifListen', 'notifLine', 'autoSpeed', 'mixAudio', 'skipParens', 'skipBrackets', 'skipBraces', 'skipLinks'] as const) {
       if (typeof out[k] !== 'boolean') out[k] = DEFAULTS[k]
     }
     for (const k of ['listenSpeed', 'exportSpeed', 'sentencePauseMs', 'bubbleAlpha', 'panelAlpha', 'dockAlpha', 'dockShow', 'wordLeadMs', 'readerScale', 'jumpBackSec', 'jumpFwdSec', 'autoSpeedEvery', 'autoSpeedMax'] as const) {

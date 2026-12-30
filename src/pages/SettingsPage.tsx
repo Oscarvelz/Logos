@@ -19,7 +19,7 @@ import { PresentationSearch } from '../lib/presentation-search.tsx'
 import { launchPresentation } from '../lib/presentation-host.tsx'
 import { pronEntries, savePronEntries, type PronEntry } from '../lib/pronounce.ts'
 
-const VERSION = '1.4.313'
+const VERSION = '1.4.314'
 
 /** Running inside the Logos Android app (its WebView has no browser voices, and its storage is the app's own). */
 const IN_APP = /LogosAndroid/.test(navigator.userAgent)
@@ -276,6 +276,7 @@ export function SettingsPage() {
   // the shell — whether Android's grant stands, and the dumps the
   // listener recorded — so the card polls them while it stands open.
   const [notifGranted, setNotifGranted] = useState<boolean | null>(null)
+  const [a11yGranted, setA11yGranted] = useState<boolean | null>(null)
   const [notifDumps, setNotifDumps] = useState<NotifDump[]>([])
   const [notifCensus, setNotifCensus] = useState<NotifCensus[]>([])
   // Each dump folds (Oscar, 2026-12-20): the list shows one header
@@ -304,6 +305,7 @@ export function SettingsPage() {
     const pull = () => {
       const d = notifDroid()
       try { if (d?.bubbleNotifAccess) setNotifGranted(JSON.parse(d.bubbleNotifAccess()).granted === true) } catch { /* ignore */ }
+      try { if (d?.bubbleA11yAccess) setA11yGranted(JSON.parse(d.bubbleA11yAccess()).granted === true) } catch { /* ignore */ }
       try { if (d?.bubbleNotifDumps) setNotifDumps(JSON.parse(d.bubbleNotifDumps()) as NotifDump[]) } catch { /* ignore */ }
       try { if (d?.bubbleNotifCensus) setNotifCensus(JSON.parse(d.bubbleNotifCensus()) as NotifCensus[]) } catch { /* ignore */ }
     }
@@ -731,6 +733,27 @@ export function SettingsPage() {
           </div>
           <Switch label={t('Separate the taps')} on={st.bubbleSeparateTaps} onChange={(v) => settings.set({ bubbleSeparateTaps: v })} />
         </div>
+        <div className="list-row">
+          <div className="grow">
+            <div className="t">{t("Double-tap: take the page's link")}</div>
+            <div className="d">{t('On: two quick taps on the bubble take the link of the page in front of you and open it in the converter, like a pasted link. While it is on, a single tap answers a beat later. Off: the tap answers at once, as before.')}</div>
+          </div>
+          <Switch label={t("Double-tap: take the page's link")} on={st.bubbleDoubleTapLink} onChange={(v) => settings.set({ bubbleDoubleTapLink: v })} />
+        </div>
+        {IN_APP && st.bubbleDoubleTapLink && a11yGranted === false && (
+          <div className="list-row">
+            <div className="grow">
+              <div className="t">{t('Link access')}</div>
+              <div className="d">{t("Android has not granted it yet. Turn on Logos in the Accessibility settings: it reads only the address bar, only when you double-tap.")}</div>
+            </div>
+            <button className="btn primary" onClick={() => notifDroid()?.bubbleOpenA11yAccess?.()}>{t('Grant access')}</button>
+          </div>
+        )}
+        {IN_APP && st.bubbleDoubleTapLink && a11yGranted === true && (
+          <div className="list-row">
+            <div className="grow"><div className="d">{t('Link access: granted.')}</div></div>
+          </div>
+        )}
         <div className="list-row">
           <div className="grow">
             <div className="t">{t('Hide while playing')}</div>
