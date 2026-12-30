@@ -1,3 +1,70 @@
+1.4.317 — NO MORE BLACK WINDOW: THE PAGE BELONGS TO THE PROCESS
+(the external branch transplanted onto the 316 tree and
+cured to the 309 ruling; Oscar's order; 2026-12-29; shell
+wave, new APK via CI)
+
+Oscar's order: integrate the external branch
+`claude/no-black-window` cured, as its own wave, on the
+living 316 tree — after the in-house adjudication in
+~/workspace/logos-nbw-adjudicacion.md (diagnosis true: the
+ghost visit and the ~14 s reload kill a voice-model load,
+whose state never changes while it downloads; cure sound
+in design, verified only in the other session's
+simulation).
+
+## What the wave is
+
+- THE TRANSPLANT: the branch's shell whole — PageHost.kt
+  (the WebView belongs to the process; MainActivity borrows
+  it; Backstage hosts it otherwise), PageBridge.kt (the
+  bridge moved with its names whole), Backstage, and their
+  BubbleService / MainActivity / NativeSpeaker /
+  PlaybackService — laid over the 316 tree. The manifest
+  does not change. The ghost visit and wantReload are gone;
+  the stall watch now ASKS (PageHost's whisper: 5 s in
+  front, 8 s backstage, 25 s of load grace, a pulse every
+  10 s) and only a page that cannot answer, or whose
+  renderer died, is replaced in place. The panel's stall
+  face reads «Preparing the voice…» / «Recovering the
+  voice…» for «Waiting for Logos…».
+- RE-SEATED 315: the grab slot (offerGrab / takeGrab /
+  grabWaiting / spendGrab / grabResult) in the transplanted
+  BubbleService, grabForegroundLink in its 315 form (slot +
+  poke + the 2.5 s watch + the 314 fallback), openLinkInApp,
+  and the bridge doors bubbleGrab / bubbleGrabResult in
+  PageBridge, where the bridge now lives.
+- RE-SEATED 316: the loading breath whole (judgeBreathing,
+  the onNow ld read, the dock / undock / panel / touch /
+  onDestroy judges).
+- THE 309 CURE on sessionLost: the second-loss device
+  takeover now ANNOUNCES itself where he stands, in the
+  ruling's own words («Your voice stopped answering, so the
+  device voice is reading for now.»), and RETURNS by
+  itself: lossTakeoverIncarnation remembers the incarnation
+  at the takeover, and the first push under a new
+  incarnation (the page reborn) stops the device voice,
+  leaves a pending play the page collects as it wakes, and
+  toasts «Your voice is back.» The session it resumes is
+  the one the page's own store kept.
+- Page side: only the anchors' repoint (MainActivity.Bridge
+  → PageBridge / PageHost) and one comment in listen.ts.
+  The presentation anchor fence judges the repoint GREEN.
+
+## Proof
+
+- Battery 73/76 by exit code (the 3 known non-runnable);
+  presentation 129/129; fence0 GREEN; anchor fence GREEN
+  for every probeable anchor.
+- Bench regressions on the transplanted build: the 315
+  grab bench passes (the poke alone converts and plays, no
+  sheet) and the 316 bench sees the ld sequence [0, 0, 1]
+  during the engine's load.
+- NOT verified here: the Kotlin compiles only in CI, and
+  the black window itself is a phone fact — a cold voice
+  load on his phone is the judge, as the adjudication said.
+  The other session's 18 Robolectric cases were not in the
+  branch and could not be re-run.
+
 1.4.316 — THE BUBBLE BREATHES WHILE THE ENGINE LOADS
 (Oscar's feedback: a gentle swell while the audio loads,
 still the moment it plays; 2026-12-29; shell wave, new

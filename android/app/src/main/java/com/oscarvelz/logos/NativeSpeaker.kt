@@ -24,7 +24,7 @@ import kotlin.math.min
  * every watch measured the pulse, never the progress.
  *
  * So the shell learned to speak for itself. When a caught text has been
- * given the page, a real ghost visit, and a fair deadline — and the
+ * given the page, a living page to read it, and a fair deadline — and the
  * reading position still has not moved — BubbleService hands the text
  * to this speaker: the device's own text-to-speech, driven from the
  * foreground service, sentence by sentence. No WebView, no activity, no
@@ -90,8 +90,7 @@ object NativeSpeaker {
      *  "playing" claimed before the engine existed, every transport
      *  routed to the corpse, and play speaking into an unready engine.
      *  A healthy engine binds in well under a second or two; ten
-     *  seconds is a generous bound in the house's own scale (the
-     *  ghost visit allows itself ten, the stall watch eight). Past
+     *  seconds is a generous bound in the house's own scale. Past
      *  it, the wait is declared failed — honestly, through the same
      *  done(false) door the 1.4.121 failed-init path already uses. */
     private const val INIT_TIMEOUT_MS = 10_000L

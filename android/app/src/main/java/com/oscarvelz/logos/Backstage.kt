@@ -19,19 +19,13 @@ import android.widget.FrameLayout
  * where it stays visible to Chromium and keeps working at full speed. When the
  * activity comes back to the front it takes the WebView home again.
  *
- * One page, one engine, one model in memory: nothing is duplicated.
+ * One page, one engine, one model in memory: nothing is duplicated. PageHost
+ * owns the page and decides when it stands here; this is only the window.
  */
 object Backstage {
     private var host: FrameLayout? = null
     private var wm: WindowManager? = null
-    private var tenant: WebView? = null
     @Volatile var active = false
-        private set
-    // Every eviction, counted (1.4.236): the activity holding the
-    // evicted page may still be alive — it watches this number to
-    // know its page died behind its back and must be reborn, never
-    // reparented as a corpse.
-    @Volatile var evictions = 0
         private set
 
     fun adopt(c: Context, web: WebView, w: Int, h: Int): Boolean {
@@ -58,33 +52,21 @@ object Backstage {
                 title = "Logos backstage"
             }
             m.addView(frame, p)
-            host = frame; wm = m; active = true; tenant = web
+            host = frame; wm = m; active = true
             true
         }.getOrElse {
             // Could not open the window: hand the WebView back untouched.
-            runCatching { host?.removeAllViews() }
+            (web.parent as? ViewGroup)?.removeView(web)
             host = null; wm = null; active = false
             false
         }
     }
 
-    /** Close the backstage window; the WebView is left without a parent for its activity to take back. */
+    /** Close the backstage window; the WebView is left without a parent for its next window to take. */
     fun release() {
-        val h = host ?: run { active = false; tenant = null; return }
+        val h = host ?: run { active = false; return }
         runCatching { h.removeAllViews() }
         runCatching { wm?.removeViewImmediate(h) }
-        host = null; wm = null; active = false; tenant = null
-    }
-
-    /** End the backstage tenancy for good (1.4.128): the window closes
-     *  AND the page is destroyed. release() only ever parked the
-     *  WebView parentless — and a parentless page keeps its renderer,
-     *  its audio and its voice, with no switch left anywhere that can
-     *  reach it. Whoever calls this has decided the page dies here. */
-    fun evictAndDestroy() {
-        val t = tenant
-        release()
-        evictions++
-        if (t != null) runCatching { t.destroy() }
+        host = null; wm = null; active = false
     }
 }

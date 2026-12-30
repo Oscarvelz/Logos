@@ -954,7 +954,7 @@ export function handToShell(i: number): boolean {
  * play/pause/finish transitions, and the page PULLS the position
  * through a new bridge getter, `bubbleNativePos()` — see the written
  * request for the shell-side half (NativeSpeaker.kt/BubbleService.kt/
- * MainActivity.kt). Until a shell carrying the getter answers, this
+ * PageBridge.kt). Until a shell carrying the getter answers, this
  * is a no-op and the store keeps the last page-known position.
  *
  * The shell splits sentences with its own splitter, so its index is
