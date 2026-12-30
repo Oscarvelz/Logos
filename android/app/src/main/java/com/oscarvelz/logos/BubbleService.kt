@@ -58,7 +58,7 @@ import org.json.JSONObject
  */
 class BubbleService : Service() {
     companion object {
-        /** Set by MainActivity: an event name for the page ("toggle", "prev", "next", "clip", "lever", "bubbleoff"). */
+        /** Set by PageHost while a page exists: an event name for the page ("toggle", "prev", "next", "clip", "lever", "bubbleoff"). */
         var poke: ((String) -> Unit)? = null
         /** A stored press (T2-14): its verb, its moment, and its
          *  context stamp (M-9) travel together as one entry. */
@@ -119,7 +119,7 @@ class BubbleService : Service() {
 
         /** Take every accumulated drop reason, folded into the one
          *  line the Settings surface shows, and clear the queue —
-         *  the Bridge's surfacing door (MainActivity.bubblePendingCmd).
+         *  the Bridge's surfacing door (PageBridge.bubblePendingCmd).
          *  Null when nothing has dropped since the last surfacing. */
         fun takeDropNote(): String? {
             synchronized(pendingLock) {
@@ -508,6 +508,12 @@ class BubbleService : Service() {
          *  this count, not by the head's emptiness, so a line
          *  draining in order confirms each watch in turn. */
         @Volatile var clipsPulled = 0
+        /** How many died at the pull door past their twenty seconds.
+         *  A watch counts both: an expired catch is settled too, and
+         *  uncounted it would leave every later catch looking unheard. */
+        @Volatile var clipsExpired = 0
+        /** The head the native floor is guarding has been taken. */
+        @Volatile var floorTextTaken = true
         /** Refill the head from the line (under clipLock): the
          *  promoted catch's facts take the head's seats and its
          *  twenty seconds start now. */
@@ -562,6 +568,7 @@ class BubbleService : Service() {
                 // stands ready for its own pull — and a catch the
                 // device voice heard is not pulled again later.
                 clipsPulled++
+                floorTextTaken = true
                 popHeadLocked()
             }
         }
@@ -593,6 +600,7 @@ class BubbleService : Service() {
                 // The head dies unconfirmed (1.4.271): the line
                 // steps up in its place — an expired catch costs
                 // its own text, never the ones behind it.
+                clipsExpired++
                 popHeadLocked()
             }
         }
@@ -666,7 +674,7 @@ class BubbleService : Service() {
          *  being spent unheard.
          *
          *  The stamp's source is the activity's page-load boundary:
-         *  MainActivity's onPageFinished calls notePageLoaded()
+         *  PageHost's onPageFinished calls notePageLoaded()
          *  (landed in 187 — the wiring debt this comment once
          *  carried is paid). An over-eager stamp can only ever stand
          *  a watch down (the safe direction — collection, not loss);
@@ -679,7 +687,7 @@ class BubbleService : Service() {
         fun notePageLoaded() { pageEpoch++ }
 
         /** The page incarnation (R4-T2-2): bumped at every load
-         *  START (MainActivity's onPageStarted), where pageEpoch
+         *  START (PageHost's onPageStarted), where pageEpoch
          *  moves at load FINISH. A push is recorded under the
          *  incarnation current when it lands, so the latch below can
          *  answer the question the epoch alone could not: did a push
@@ -707,7 +715,7 @@ class BubbleService : Service() {
         private val pushLatchLock = Any()
         private val pushTimesByIncarnation = HashMap<Long, Long>()
 
-        /** Record a push (MainActivity's bubbleNow, the only push
+        /** Record a push (PageBridge's bubbleNow, the only push
          *  door): it landed now, under the incarnation that sent it. */
         fun notePushTime() {
             synchronized(pushLatchLock) {
@@ -729,27 +737,13 @@ class BubbleService : Service() {
          *  String initialised "", so comparing it to null can never
          *  fire — a first load still in flight was judged a corpse by
          *  that dead guard. nowAt starts at 0L and is stamped on every
-         *  push (MainActivity's bubbleNow bridge), so 0L means exactly
+         *  push (PageBridge's bubbleNow bridge), so 0L means exactly
          *  "never pushed". Once the page HAS pushed, this is false and
          *  every corpse check downstream runs unchanged. */
         fun pageNeverPushed(): Boolean = nowAt == 0L
         var onNow: (() -> Unit)? = null
         /** Set by the service: a fresh catch arms its delivery watch. */
         var onDelivery: (() -> Unit)? = null
-        /** The last rung of the delivery ladder: the activity reloads its
-         *  page when this is standing as it comes forward. */
-        /** When the reload was asked for (T2-13): the setter stamps
-         *  every raising, and the activity honours the flag only
-         *  inside the same twenty-second law as every other stored
-         *  order — a reload asked for and never consumed used to
-         *  wait indefinitely and fire at some much later arrival,
-         *  reloading a healthy page nobody had asked to reload. */
-        @Volatile var wantReloadAt = 0L
-        var wantReload = false
-            set(value) {
-                field = value
-                if (value) wantReloadAt = System.currentTimeMillis()
-            }
         var running = false
         /** Set when Paste & play could not read from the bubble: the page reads it itself as Logos opens. */
         var wantClip = false
@@ -1047,8 +1041,8 @@ class BubbleService : Service() {
          *  The same text twice in a row does not restart itself (unless Oscar asked by hand). */
         /** A press that arrived with no activity to hear it (the media
          *  notification's buttons, audit E-3): remember it where the page
-         *  collects pending commands on waking, and pay the page a ghost
-         *  visit — the same net the panel's transport keys already have. */
+         *  collects pending commands on waking, and wake the page — the
+         *  same net the panel's transport keys already have. */
         /** A stop spoken to the device voice is a stop for the whole
          *  house (1.4.120). The device voice is a shell creature; the page
          *  — which owns the session — never heard the pause, and its
@@ -1107,17 +1101,59 @@ class BubbleService : Service() {
             NativeSpeaker.takeOver(c, text, title.ifBlank { titleFromText(text) }, idx)
         }
 
+        private val losses = ArrayList<Long>()
+
+        /** The page died under a reading that was working or sounding
+         *  (PageHost is about to seat a new one). The new page is born
+         *  silent, so without a word from here the reading simply stopped
+         *  and waited for his hand. The first loss is handed back to the
+         *  new page: a reading already under way resumes at its sentence,
+         *  a copy that never began is delivered again. A second loss within
+         *  five minutes says this phone cannot hold the voice right now:
+         *  the device voice reads the text the shell holds. His own pause
+         *  is always respected, and it never loops. */
+        fun sessionLost(c: Context) {
+            if (NativeSpeaker.active || hasPendingPause()) return
+            val j = runCatching { JSONObject(nowJson) }.getOrNull() ?: return
+            if (!j.optBoolean("playing") && !j.optBoolean("busy")) return
+            val now = System.currentTimeMillis()
+            if (now - nowAt > 150_000) return
+            losses.removeAll { now - it > 300_000 }
+            losses.add(now)
+            val ci = j.optInt("ci", -1)
+            val text = nativeText?.takeIf { sameTitle(titleFromText(it), j.optString("title")) }
+            if (losses.size >= 2 && text != null) {
+                noteTry(c, s("the device voice took over", "la voz del dispositivo tomó el relevo"))
+                NativeSpeaker.takeOver(c, text, titleFromText(text), ci.coerceAtLeast(0))
+                return
+            }
+            if (losses.size > 3) return
+            if (ci > 0) storePendingCmd("play")
+            else if (text != null && !queueModeSeen) synchronized(clipLock) {
+                if (clipText == null) {
+                    pendingKey = clipKey(text)
+                    clipText = text
+                    clipManual = true // the page must not judge it a repeat
+                    headFront = false
+                    deliveries++ // its pull will be counted like any other
+                }
+            }
+        }
+
+        private fun sameTitle(held: String, showing: String): Boolean =
+            showing.isNotBlank() && (showing == held || showing.startsWith(held.take(12)) || held.startsWith(showing.take(12)))
+
         fun wakeForPending(c: Context, cmd: String) {
             if (cmd == "pause") nativeGen++ // a stored stop ends the chain too (1.4.125)
             if (NativeSpeaker.active) { NativeSpeaker.handle(cmd); return }
             if (cmd == "pause") armPauseWitness() // the stored stop's witness (R4-T2-1)
             storePendingCmd(cmd)
             if (backstageServe(c)) return
-            runCatching { c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("logos.ghost", true), android.app.ActivityOptions.makeCustomAnimation(c, 0, 0).toBundle()) }
+            PageHost.wake(c)
         }
 
         /** The page lives backstage (1.4.111): it is awake, so a wake is a
-         *  direct poke — no ghost visit, no black flash, Oscar stays put. */
+         *  direct poke — Oscar stays put. */
         /** Served backstage, with the poke VERIFIED (T2-10): the
          *  stored press is only PEEKED at, never taken, before the
          *  poke — a backstage window survives a page reload while
@@ -1128,8 +1164,8 @@ class BubbleService : Service() {
          *  heard, and only then is the stored press drained (so a
          *  later Bridge pull cannot deliver it a second time). On
          *  silence the press was never spent — it stays stored,
-         *  and the wake escalates to a ghost visit, whose arriving
-         *  page collects the press through the Bridge as it wakes.
+         *  and the wake escalates to PageHost, whose page (woken,
+         *  or born anew) collects the press through the Bridge.
          *  The clip poke needs no such guard: clipText is not spent
          *  by poking, only by the page's pull.
          *
@@ -1137,7 +1173,7 @@ class BubbleService : Service() {
          *  true only when something was actually served — a poked
          *  press or a poked clip. An empty queue with no catch
          *  standing returns false, so callers who asked for a wake
-         *  (ghostWake and its watches) get their ghost visit instead
+         *  (wakePage and its watches) get PageHost's wake instead
          *  of a success reported for work not done. */
         fun backstageServe(c: Context? = null): Boolean {
             val p = poke ?: return false
@@ -1183,7 +1219,7 @@ class BubbleService : Service() {
                     if (heard) {
                         drainPokedCmd(press.id)
                     } else if (pendingHeadId() == press.id && c != null) {
-                        runCatching { c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("logos.ghost", true), android.app.ActivityOptions.makeCustomAnimation(c, 0, 0).toBundle()) }
+                        PageHost.wake(c)
                     }
                 }, 1200)
                 return true
@@ -1192,13 +1228,13 @@ class BubbleService : Service() {
             // Nothing was served (R2-T2-4): an empty queue and no
             // catch standing means this call poked nothing and woke
             // nothing, and it must not report otherwise. The old
-            // unconditional true stood ghostWake's unforced callers
+            // unconditional true stood wakePage's unforced callers
             // down — above all the stall watch, whose whole medicine
-            // is the visit and the reload it earns — in exactly the
+            // is the wake it earns — in exactly the
             // regime that watch exists for: a backstage page frozen
             // busy-not-playing, with nobody's press stored and no
             // catch standing. Success now means a serve: a poked
-            // press or a poked clip. Anything less, the visit is
+            // press or a poked clip. Anything less, the wake is
             // the caller's.
             return false
         }
@@ -1312,14 +1348,9 @@ class BubbleService : Service() {
             noteTry(c, s("read ${text.length} chars via $trySource", "leídos ${text.length} caracteres vía ${if (trySource == "the blink") "el parpadeo" else "el panel"}"))
             onDelivery?.invoke()
             val p = poke
-            if (p != null) p("clip")
-            else if (manual) {
-                // The page is gone: a ghost visit revives it; the page
-                // pulls the clip as it wakes, and Oscar stays where he is.
-                runCatching {
-                    c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("logos.ghost", true), android.app.ActivityOptions.makeCustomAnimation(c, 0, 0).toBundle())
-                }
-            }
+            // No page: one is born backstage and pulls the clip as it
+            // starts, and Oscar stays where he is.
+            if (p != null) p("clip") else PageHost.wake(c)
         }
 
         /** ClipActivity read the clipboard under its brief focus: hand it over. */
@@ -1644,16 +1675,15 @@ class BubbleService : Service() {
      *  tap outside to close it → nothing ever plays, and the reopened panel
      *  is a photograph, its play key dead). A catch is only caught when the
      *  page CONFIRMS it — pulls the text, or pushes a living state. If no
-     *  confirmation lands, the shell climbs the same ladder as the keys:
-     *  first bring Logos forward so the page collects the text in the open;
-     *  if even that page proves dead, ask for a reload as it comes forward.
-     *  The text itself sits stored the whole time; nothing is ever lost. */
+     *  confirmation lands, the page is poked again and PageHost is asked to
+     *  put right whatever is wrong with it — always in place, never by
+     *  bringing Logos forward. The text itself sits stored the whole time. */
     // ── The native floor (1.4.112): progress, not pulse ──────────────
     // The watches above measure the page's pulse (its state pushes).
     // Oscar's stuck panel had a living pulse and a frozen render: the
     // pushes flowed every 120 ms while the reading position never moved.
     // So this chain watches the POSITION SIGNATURE (sentence, word,
-    // fraction, title). A caught text gets the page, then one real visit,
+    // fraction, title). A caught text gets the page, then one wake,
     // then a fair deadline — and if the signature still has not moved,
     // the shell reads the text itself (NativeSpeaker). If the page ever
     // starts flowing, the native voice yields the stage back to it.
@@ -1689,6 +1719,7 @@ class BubbleService : Service() {
         if (NativeSpeaker.active) NativeSpeaker.stop()
         val my = ++nativeGen
         nativeText = text
+        floorTextTaken = false
         nativeMoved = false
         nativeSig = sigOf(runCatching { JSONObject(nowJson) }.getOrNull())
         handler.postDelayed({ nativeCheck1(my) }, 30_000)
@@ -1704,6 +1735,9 @@ class BubbleService : Service() {
      *  of his stop — first visited, then read the stopped text aloud
      *  in the device voice. */
     private fun pageAtRest(): Boolean {
+        // A page that never even took the catch is not resting: it is the
+        // page that failed, and the floor is still owed to the text.
+        if (!floorTextTaken) return false
         val j = runCatching { JSONObject(nowJson) }.getOrNull() ?: return false
         // An ERRORED session is quiet too, but it is not at rest by his
         // word — it is a failure asking for the floor, and the page
@@ -1725,15 +1759,15 @@ class BubbleService : Service() {
             }
             return
         }
-        noteTry(this, s("the voice needed a visit", "la voz necesitó una visita"))
-        ghostWake(force = true)
+        noteTry(this, s("the voice needed a wake", "la voz necesitó un despertar"))
+        wakePage(force = true)
         handler.postDelayed({ nativeCheck2(my) }, 15_000)
     }
 
     private fun nativeCheck2(my: Int) {
         if (my != nativeGen || NativeSpeaker.active) return
-        if (pageAtRest()) return // he stopped it during the visit's grace
-        if (flowNow()) return // the visit revived it
+        if (pageAtRest()) return // he stopped it during the wake's grace
+        if (flowNow()) return // the wake revived it
         val text = nativeText ?: return
         noteTry(this, s("the device voice took over", "la voz del dispositivo tomó el relevo"))
         yieldFlow = 0
@@ -1766,7 +1800,7 @@ class BubbleService : Service() {
     // The standing form of the same watch, for a freeze mid-session (the
     // delivery chain only guards a catch's first minute): while the page
     // claims to be playing AND busy, 25 s without the signature moving
-    // earns one real visit; a still-frozen page after that hands its text
+    // earns one wake; a still-frozen page after that hands its text
     // to the native voice, when the shell holds the text.
     private var progSig = ""
     private var progSigAt = 0L
@@ -1782,19 +1816,16 @@ class BubbleService : Service() {
         if (now - progSigAt < 25_000) return
         if (now - progVisitAt > 60_000) {
             progVisitAt = now
-            noteTry(this, s("the render needed a visit", "el render necesitó una visita"))
-            ghostWake(force = true)
+            noteTry(this, s("the render needed a wake", "el render necesitó un despertar"))
+            wakePage(force = true)
             return
         }
         val text = nativeText ?: return
         // The shell only holds the text of a CATCH. If the frozen
         // session is a different one (started inside the app), the
-        // native voice has nothing of ITS to speak — visits are its
+        // native voice has nothing of ITS to speak — wakes are its
         // only medicine, never another text's voice (1.4.121).
-        val held = titleFromText(text)
-        val showing = j?.optString("title") ?: ""
-        val same = showing == held || showing.startsWith(held.take(12)) || held.startsWith(showing.take(12))
-        if (!same) { progVisitAt = now; return }
+        if (!sameTitle(titleFromText(text), j.optString("title"))) { progVisitAt = now; return }
         noteTry(this, s("the device voice took over", "la voz del dispositivo tomó el relevo"))
         yieldFlow = 0
         confirmClipPulled(this) // heard in the device voice: the catch's key commits (T2-7)
@@ -1804,85 +1835,55 @@ class BubbleService : Service() {
 
     private fun armDeliveryWatch() {
         val n = deliveries
-        val at = lastDeliveryAt
-        handler.postDelayed({ deliveryCheck(n, at, 1) }, 2500)
+        handler.postDelayed({ deliveryCheck(n, 1) }, 2500)
     }
 
-    private var watchNowAt = 0L
-    private var lastPrewarm = 0L
-
-    private fun deliveryCheck(n: Int, at: Long, rung: Int) {
+    private fun deliveryCheck(n: Int, rung: Int) {
         if (n != deliveries) return // a newer catch superseded this one
-        val j = runCatching { JSONObject(nowJson) }.getOrNull()
-        val alive = j?.optBoolean("playing") == true || j?.optBoolean("busy") == true
-        if (rung == 2) {
-            // After the wake: a page that is pushing again is alive and
-            // working, however long its render takes — stand down. A page
-            // whose pulse has not advanced since the wake, still claiming
-            // to be busy, froze mid-work: climb to the reload.
-            // Confirmation is counted per catch (1.4.271): this
-            // watch's catch is heard when the pulled count reaches
-            // its delivery number — a line still draining behind
-            // it does not make it unconfirmed, nor does an earlier
-            // catch's pull confirm a later one.
-            if (clipsPulled >= n && nowAt > watchNowAt) return
-            if (clipsPulled >= n && j?.optBoolean("busy") != true) return
-            noteTry(this, s("the catch needed a reload", "la captura necesitó recargar"))
-            wantReload = true
-            ghostWake()
-            return
-        }
-        if (clipsPulled >= n || (alive && nowAt >= at)) return // confirmed
-        noteTry(this, s("the catch needed a visit", "la captura necesitó una visita"))
-        watchNowAt = nowAt
-        ghostWake()
-        handler.postDelayed({ deliveryCheck(n, at, 2) }, 3500)
+        // Confirmation is counted per catch (1.4.271): this watch's catch is
+        // heard when the pulled count reaches its delivery number. And it is
+        // the ONLY confirmation: once the page holds the text, however long
+        // its voice takes to load is the page's business. This watch used to
+        // reload a page that had taken the text and gone quiet for a breath
+        // — quiet because it was loading the very voice he was waiting for.
+        if (clipsPulled + clipsExpired >= n || NativeSpeaker.active) return
+        if (rung == 1) noteTry(this, s("the catch needed a wake", "la captura necesitó un despertar"))
+        poke?.invoke("clip")
+        PageHost.wake(this)
+        // Six looks cover the catch's twenty seconds; the native floor stands behind.
+        if (rung < 6) handler.postDelayed({ deliveryCheck(n, rung + 1) }, 3000)
     }
 
     /** The stall watch (Oscar, 2026-11-08): press play, close the window
-     *  or lock the phone, and the render froze mid-work — the panel
-     *  confessing 'Waiting for Logos…'. A hidden page's workers can still
-     *  be frozen by the browser, and a
-     *  frozen page sends no pushes. So the watch is pulse-based: while the
-     *  state says the page is WORKING (rendering a sentence, or building
-     *  its head start), eight seconds without a single new push is a
-     *  stall — bring Logos forward, where the same render takes seconds;
-     *  six more silent seconds after that, and the page is reloaded as it
-     *  arrives. A page whose pulse advances is working, however slowly,
-     *  and is left alone. */
+     *  or lock the phone, and the render froze mid-work. While the state
+     *  says the page is WORKING (loading its voice, rendering a sentence,
+     *  building its head start), eight seconds without a push earn a
+     *  question, not a verdict: the page pushes only when its state
+     *  changes, and a voice model loading changes nothing for as long as it
+     *  takes. PageHost asks the page itself; one that answers is left to
+     *  work, one that cannot is replaced where it stands. This watch used
+     *  to open Logos over his app at eight seconds — the black window — and
+     *  to reload the page at fourteen, which killed the load every time on
+     *  any phone slower than that: the engine that «never started». */
     private var stallPulse = 0L
-    private val stallRung2 = Runnable {
+    private val stallRung = Runnable {
         val j = runCatching { JSONObject(nowJson) }.getOrNull()
-        if (!workingNow(j)) return@Runnable
-        if (nowAt > stallPulse) return@Runnable // the wake worked; it breathes again
-        noteTry(this, s("the render needed a reload", "el render necesitó recargar"))
-        wantReload = true
-        ghostWake()
-    }
-    private val stallRung1 = Runnable {
-        val j = runCatching { JSONObject(nowJson) }.getOrNull()
-        if (!workingNow(j)) return@Runnable
-        if (nowAt > stallPulse) { armStallWatch(); return@Runnable } // alive — keep watching
-        noteTry(this, s("the render needed a visit", "el render necesitó una visita"))
-        stallPulse = nowAt
-        ghostWake()
-        handler.postDelayed(stallRung2, 6000)
+        if (NativeSpeaker.active || !workingNow(j)) return@Runnable
+        if (nowAt <= stallPulse) PageHost.wake(this)
+        armStallWatch()
     }
     private fun workingNow(j: JSONObject?): Boolean =
         j?.optBoolean("busy") == true || (j?.optString("sub")?.startsWith("Preparing") == true)
     private fun armStallWatch() {
-        handler.removeCallbacks(stallRung1)
+        handler.removeCallbacks(stallRung)
         stallPulse = nowAt
-        handler.postDelayed(stallRung1, 8000)
+        handler.postDelayed(stallRung, 8000)
     }
-    private fun disarmStallWatch() {
-        handler.removeCallbacks(stallRung1)
-        handler.removeCallbacks(stallRung2)
-    }
+    private fun disarmStallWatch() { handler.removeCallbacks(stallRung) }
 
     /** A panel transport key: hand it to the page — or, when Android has
-     *  retired the activity behind the service (the keys go silent), remember
-     *  the press and bring Logos forward so the page collects it as it wakes. */
+     *  retired the page (the keys go silent), remember the press and wake the
+     *  page so it collects it. */
     // The poke watch's generation (T2-11): every live poke bumps
     // it. It owns only the WAKE now (R2-T2-3): the newest press's
     // watch speaks for the burst, but every watch keeps its own
@@ -1956,14 +1957,14 @@ class BubbleService : Service() {
                 // every press replayed.
                 storePendingCmd(cmd)
                 if (myWatch != pokeWatchSeq) return@postDelayed // a newer press owns the wake now
-                noteTry(this, s("panel key visited Logos", "la tecla del panel visitó Logos"))
-                ghostWake()
+                noteTry(this, s("a panel key woke the page", "una tecla del panel despertó la página"))
+                wakePage()
             }, 1200)
             return
         }
         storePendingCmd(cmd)
-        noteTry(this, s("panel key visited Logos", "la tecla del panel visitó Logos"))
-        ghostWake()
+        noteTry(this, s("a panel key woke the page", "una tecla del panel despertó la página"))
+        wakePage()
     }
 
     private var seekWatchSeq = 0
@@ -1987,7 +1988,7 @@ class BubbleService : Service() {
      *  page, whose listener pulls the fraction and lands it under
      *  the Bridge's own stamp audits. */
     private fun pokeSeekOrWake() {
-        if (poke == null) { ghostWake(); return }
+        if (poke == null) { wakePage(); return }
         poke?.invoke("seek")
         val myWatch = ++seekWatchSeq
         val pokedAt = nowAt
@@ -2007,18 +2008,17 @@ class BubbleService : Service() {
                 poke?.invoke("seek")
                 return@postDelayed
             }
-            noteTry(this, s("panel seek visited Logos", "la búsqueda del panel visitó Logos"))
-            ghostWake()
+            noteTry(this, s("a panel seek woke the page", "la búsqueda del panel despertó la página"))
+            wakePage()
         }, 1200)
     }
 
-    /** Bring Logos forward WITHOUT taking Oscar anywhere (1.4.88): the
-     *  activity resumes as a ghost — transparent, touch-through — only
-     *  until the page breathes again, then leaves on its own. The bubble
-     *  is a shortcut; a rescue that lands him inside the app is no rescue. */
-    private fun ghostWake(force: Boolean = false) {
-        if (!force && backstageServe(this)) { noteTry(this, s("served backstage, no visit", "atendido tras bastidores, sin visita")); return }
-        runCatching { startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("logos.ghost", true), android.app.ActivityOptions.makeCustomAnimation(this, 0, 0).toBundle()) }
+    /** Wake the page where it lives. It used to «bring Logos forward without
+     *  taking Oscar anywhere» — an activity dressed as invisible, which on
+     *  an opaque window meant black. No rescue opens an activity any more. */
+    private fun wakePage(force: Boolean = false) {
+        if (!force && backstageServe(this)) return
+        PageHost.wake(this)
     }
 
     private fun wakeBubble(schedule: Boolean = true) {
@@ -2337,15 +2337,12 @@ class BubbleService : Service() {
         if (!Settings.canDrawOverlays(this)) { stopSelf(); return START_NOT_STICKY }
         if (bubble == null) showBubble()
         running = true
-        // The pre-warm visit belongs to starts HIS hand asked for
-        // (1.4.125): a sticky system restart after the process died —
-        // overnight hibernation, Samsung's reaper — passes a null
-        // intent, and a visit summoned by nobody is how the app
-        // "asked to appear again" while he was doing something else.
-        if (intent != null && poke == null && !Backstage.active && System.currentTimeMillis() - lastPrewarm > 60_000) {
-            lastPrewarm = System.currentTimeMillis()
-            ghostWake()
-        }
+        // The bubble always has its engine. Every start raises the page if
+        // there is none — also the system's own restart after the process
+        // died (a null intent), which 1.4.125 had to exclude because the
+        // pre-warm was a visit that made the app «appear by itself».
+        // Nothing appears now: the page is born backstage.
+        if (PageHost.web == null) PageHost.wake(this)
         return START_STICKY
     }
 
@@ -4087,7 +4084,7 @@ class BubbleService : Service() {
             // legitimately started AND finished inside the window (a
             // very short copied text, an errored start) reads
             // after == before, so it was judged a zombie and the
-            // watchdog force-stored the play and ghost-woke the
+            // watchdog force-stored the play and woke the
             // page: a replay nobody ordered. M-6's commanded truth
             // does not cover this — it judges TAPS, and a corpse
             // leaves it standing too — so the rungs below look for a
@@ -4118,25 +4115,12 @@ class BubbleService : Service() {
             handler.postDelayed({
                 if (!NativeSpeaker.active && !pageAnswered()) pokeOrWake(intent, force = true)
             }, 1200)
-            // The last rung: even the wake changed nothing — the page itself
-            // is a corpse. Reload it in place; the fresh page collects the
-            // stored INTENT (a pause stays a pause — silence needs no
-            // resurrection), and any waiting catch is recovered on its own.
-            // The rung itself is cured too (T2-12): it used to be a
-            // safe-call on poke — a no-op in exactly the case it
-            // exists for, when poke is null because the activity is
-            // gone. Now the null case takes the road that needs no
-            // poke: the intent is stored (pokeOrWake force, above,
-            // already stored it; storing again coalesces at the
-            // queue's tail), wantReload is raised, and a ghost visit
-            // brings a NEW activity whose arrival honours the flag
-            // and reloads its fresh page — which then collects the
-            // stored intent through the Bridge.
+            // The last rung: even the wake changed nothing. PageHost asks the
+            // page again and replaces it if it is a corpse; the fresh page
+            // collects the stored INTENT (a pause stays a pause — silence
+            // needs no resurrection), and any waiting catch comes with it.
             handler.postDelayed({
-                if (!NativeSpeaker.active && !pageAnswered()) {
-                    if (poke != null) poke?.invoke("reload")
-                    else { wantReload = true; ghostWake(force = true) }
-                }
+                if (!NativeSpeaker.active && !pageAnswered()) wakePage(force = true)
             }, 2600)
         }
         // The track keys (1.4.205): born with the panel, seated only
@@ -5767,7 +5751,7 @@ class BubbleService : Service() {
             if (title != shownTitle) titleV?.let { it.text = title; shownTitle = title }
             if (!native && workingNow(j)) armStallWatch() else disarmStallWatch()
             var sub = if (native) j?.optString("sub")
-                else if (workingNow(j) && System.currentTimeMillis() - nowAt > 20_000) s("Waiting for Logos…", "Esperando a Logos…")
+                else if (workingNow(j) && System.currentTimeMillis() - nowAt > 20_000) (if (PageHost.answeredLately()) s("Preparing the voice…", "Preparando la voz…") else s("Recovering the voice…", "Recuperando la voz…"))
                 else if (j?.optBoolean("busy") == true) s("Processing…", "Procesando…")
                 else j?.optString("sub")?.ifBlank { s("Ready", "Listo") } ?: s("Ready", "Listo")
             if (scrubTarget >= 0 && lastCt > 0) sub = s("Sentence", "Oración") + " ${scrubTarget + 1} " + s("of", "de") + " $lastCt"
@@ -5959,7 +5943,7 @@ class BubbleService : Service() {
         NativeSpeaker.shutdown()
         // The house is gone; its page dies with it (1.4.128) — a
         // parentless page would keep speaking with no switch left.
-        Backstage.evictAndDestroy()
+        PageHost.retire()
         releaseWakeLock()
         if (live === this) live = null
         retireHoldFile(this)

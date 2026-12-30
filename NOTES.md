@@ -1,3 +1,60 @@
+Shell wave — THE PAGE BELONGS TO THE PROCESS; NO MORE BLACK WINDOW
+(Oscar's report: a black screen when the audio engine does not
+start, and the bubble asking for the main app; 2026-12-30; shell
+only, new APK via CI, the page's version does not move)
+
+## What was wrong
+
+- The page IS the audio engine, and it belonged to MainActivity.
+  So every rescue had to open that activity as a «ghost»: a
+  window dressed as invisible over an opaque #0A0A0F ground.
+  That ground was the black screen.
+- The watches took SILENCE for death. The page pushes only when
+  its state changes, and a voice model loading changes nothing.
+  At 8 s the stall watch opened the ghost; at 14 s it reloaded
+  the page, killing the load it was waiting for. On a phone
+  slower than that the engine never started, and the black
+  window came back each time. The delivery watch did the same.
+
+## The shell
+
+- PageHost.kt (new) owns the WebView for the whole process.
+  MainActivity borrows it while in front; with the bubble on it
+  lives in the Backstage window the rest of the time. THE LAW:
+  nothing opens an activity to rescue the engine.
+- A page is asked before it is judged (a whisper: 5 s in front,
+  8 s backstage, 25 s of grace for a page load). One that
+  answers is left to work; its own timeouts govern its engine.
+  Only one that cannot answer, or whose renderer died, is
+  replaced, in place. A pulse every 10 s keeps the page seated.
+- A page lost mid-reading resumes at its sentence, or gets its
+  catch again (BubbleService.sessionLost). A second loss within
+  five minutes gives a caught text to the device voice. His
+  pause is respected. Three deaths in a minute rest 30 s
+  backstage and try again alone.
+- Every start of the bubble raises the page, the system's own
+  restart included. The ghost and wantReload are gone.
+- PageBridge.kt (new): the former MainActivity.Bridge, same
+  methods and names. The anchors point to it.
+- «Waiting for Logos…» became «Preparing the voice…», or
+  «Recovering the voice…» when the page does not answer.
+
+## What still opens Logos: only his hand
+
+The notification, the drag to «Open Logos», the headphones key,
+the double-tap's link, and a manual paste whose clipboard could
+not be read from the bubble.
+
+## Verified, and not
+
+Simulated Android (Robolectric, fake WebView): the old shell with
+a slow voice load opens the window at 7 s and 13 s and asks the
+reload at 13 s; the new one, 110 s of the same load, opens
+nothing and reloads nothing. 18 cases pass (hung page, dead
+renderer, pause, loan and return of the page, bubble off).
+Anchor fence, fence 0, tsc and the presentation tests green. NOT
+verified: a real phone with the real voices.
+
 1.4.314 — THE DOUBLE-TAP TAKES THE PAGE'S LINK
 (Oscar's idea, with his switch: on by default, his to
 turn off; 2026-12-29; shell wave, new APK via CI)

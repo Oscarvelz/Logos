@@ -436,8 +436,8 @@ class PlaybackService : Service() {
      *  revived this service alone, the press used to fall on a null
      *  lambda and die with a visible notification and dead buttons
      *  (audit E-3): now it is stored as a DEFINITE play or pause where
-     *  the page collects pending commands, and the page gets a ghost
-     *  visit — the panel keys' safety net, extended here.
+     *  the page collects pending commands, and the page is
+     *  woken — the panel keys' safety net, extended here.
      *
      *  A press keeps its meaning on this road too (1.4.153): play and
      *  pause used to be flattened into a bare "toggle" for the page —
@@ -952,6 +952,7 @@ class PlaybackService : Service() {
         if (instance === this) instance = null
         wake?.let { if (it.isHeld) it.release() }
         session?.release()
+        PageHost.retireOrphan()
         super.onDestroy()
     }
 }
