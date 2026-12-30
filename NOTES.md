@@ -1,3 +1,72 @@
+1.4.313 — A SHARED LINK CONVERTS LIKE A PASTED LINK
+(Oscar: the APK, and browser shares converting to text;
+2026-12-29; page-only, the shell already carried the door)
+
+Oscar's two asks: the Logos APK, and sharing a link from the
+browser into Logos with the link converted to text exactly as
+when pasting the link into the platform.
+
+## What already stood, read in the code
+
+The road was built and broken at one judgment. The shell has
+carried the share door for long (ACTION_SEND text/plain,
+«Listen in Logos»): MainActivity.shareUrl() loads the page
+with ?title=&text=; the PWA share target (manifest POST +
+service-worker takeShare) lands in the same place;
+consumeShareTarget() joins title + text + url into the Listen
+draft with a stamp; the ListenPage share effect then asks
+isJustUrl — which demands the link ALONE. A browser's share
+always carries the page's title with its link, so the joined
+pair failed the judgment and was loaded as text: Logos read
+the title and then the address aloud, spelled out, instead of
+converting the page. A pasted link works because the clipboard
+holds the link by itself.
+
+## The cure (page only; the shell needed nothing)
+
+- webtext.ts, linkInShare(t): the browser-share extraction —
+  exactly one http(s) link in the text, and everything around
+  it no more than a title (one short line ≤160 chars, the
+  whole share ≤600, no second link). A real text carrying a
+  link, shared to be read, is longer on every fence and stays
+  text.
+- ListenPage's share effect: after the bare-link door, a link
+  share takes the same door (setWebUrl → the page converter,
+  which fetches and converts on its own). If he cancels the
+  converter, the shared text still stands in the editor —
+  nothing he shared is lost.
+- The freshness fence widened 4 s → 120 s, bench-proven: the
+  stamp is born at this boot's landing and the drafts store is
+  memory-only, so no older stamp can exist; but a share into a
+  closed app pays a cold boot before Listen mounts, and four
+  seconds was too few — the share silently degraded into a
+  draft (the cold bench's first run showed exactly this).
+
+## Proof
+
+- test/share313.ts 9/9: title+link and link+title convert;
+  trailing punctuation shed; a paragraph carrying a link, two
+  prose lines around a link, two links, no link, and a
+  scheme-less domain all stay text.
+- Warm-boot bench (his real road: app installed, service
+  worker active, share landing loaded the shell's own way):
+  the converter opens carrying the link, measured
+  url = https://example.com/la-nota-del-dia.
+- Battery 71/74 by exit code (the 3 known non-runnable);
+  presentation 129/129; fence0 and anchor fence GREEN (their
+  one red flash mid-run was CPU contention with the battery,
+  green again serially).
+- Named bound: on a FIRST-EVER install's first boot, the
+  service worker's activation reload can eat a share landing
+  (the query is stripped when the intake consumes it, and the
+  reload lands without it; the text survives as a draft). His
+  app is long past its first boot; curing that narrow road
+  was not gold-plated into this wave.
+- The APK: no shell file moved, so the current shell stands —
+  Logos301.apk (md5 ab6d3f1b029412c77f88fd5655f71d85),
+  delivered to Oscar in the wave's message. The page reaches
+  his installed app over the air.
+
 1.4.312 — THE TRACK KEYS TRAVEL THE LINE (Oscar's live
 report: headset next/previous stepped sentences with two
 tracks waiting; 2026-12-23; page-only)

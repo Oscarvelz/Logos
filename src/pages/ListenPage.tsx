@@ -24,7 +24,7 @@ import { nowReadingFor, posAt } from '../lib/book/nowreading.ts'
 import { updateBook, getContent, progressAt, progressPatch } from '../lib/books.ts'
 import { alignWords, wordAtTime } from '../player/wordsync.ts'
 import { WebImport } from '../components/webimport.tsx'
-import { isJustUrl, normalizeUrl } from '../lib/webtext.ts'
+import { isJustUrl, linkInShare, normalizeUrl } from '../lib/webtext.ts'
 import { Visualizer } from '../components/Visualizer.tsx'
 import { EngineNote, JumpKey, StatusPill, VoicePicker } from '../components/chrome.tsx'
 import { Sheet, Switch, confirmAsk, toast, useMediaQuery } from '../components/ui.tsx'
@@ -113,12 +113,25 @@ export function ListenPage() {
 
   useEffect(() => {
     // Shared in from another app: a bare link opens the page reader; any other
-    // text is loaded and read aloud at once (Oscar, 1.4.26).
-    if (!d.sharedAt || Date.now() - d.sharedAt > 4000) return
+    // text is loaded and read aloud at once (Oscar, 1.4.26). A browser's
+    // share carries the page's title WITH its link (1.4.313): the pair takes
+    // the same road as the bare link — before, the combination was loaded
+    // as text and the address was read aloud instead of converted.
+    // The freshness fence is two minutes, not four seconds (1.4.313,
+    // bench-proven): the stamp is born at this boot's landing and the
+    // store is memory-only, so a stamp from an older visit cannot
+    // exist — but a share into a CLOSED app pays a cold boot (bundle,
+    // voice start, first paint) before this page mounts, and four
+    // seconds was too few on a loaded phone: the share silently
+    // degraded into a draft in the editor, the very failure Oscar
+    // reported from the browser's share sheet.
+    if (!d.sharedAt || Date.now() - d.sharedAt > 120000) return
     const shared = d.listen
     drafts.set({ sharedAt: 0 })
     if (!shared.trim()) return
     if (isJustUrl(shared)) { setWebUrl(normalizeUrl(shared)); return }
+    const sharedLink = linkInShare(shared)
+    if (sharedLink) { setWebUrl(sharedLink); return }
     if (listen.get().active) endSession()
     loadText(shared)
     setEditing(false)

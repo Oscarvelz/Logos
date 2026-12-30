@@ -153,6 +153,33 @@ function cleanTitle(raw: string, u?: URL): string {
 /** True when the whole input is just a link (so paste can offer to bring the page). */
 export const isJustUrl = (t: string) => { const s = t.trim(); return !!s && !/\s/.test(s) && !!normalizeUrl(s) }
 
+/** The browser-share shape (1.4.313, Oscar): a page's title and
+ *  its link, shared together. A browser's share sheet sends the
+ *  title as the subject and the link as the text; the share
+ *  intake joins them with a blank line, and isJustUrl — which
+ *  rightly demands the link ALONE — declined the pair, so a
+ *  shared link was read aloud as prose (title, then the address
+ *  spelled out) instead of taking the pasted link's road into
+ *  the page converter. The extraction, fenced to the share's
+ *  true shape: exactly one http(s) link in the text, and
+ *  everything around it no more than a title — one short line,
+ *  and the whole share small. A real text that carries a link,
+ *  shared to be READ, is longer on every fence and stays text.
+ *  Returns the normalized link, or null when this is no link
+ *  share. */
+export function linkInShare(t: string): string | null {
+  if (t.length > 600) return null
+  const m = t.match(/https?:\/\/[^\s<>"'`]+/)
+  if (!m || m.index === undefined) return null
+  const restRaw = t.slice(0, m.index) + '\n' + t.slice(m.index + m[0].length)
+  if (/https?:\/\//.test(restRaw)) return null // a second link: not the share shape
+  const chunks = restRaw.split('\n').map((c) => c.trim()).filter(Boolean)
+  if (chunks.length > 1) return null // more than a title around the link
+  const rest = chunks.join(' ')
+  if (rest.length > 160) return null
+  return normalizeUrl(m[0])
+}
+
 const siteName = (u: string) => new URL(u).hostname.replace(/^(www|m|mobile|amp)\./, '')
 
 function timeout(ms: number, outer?: AbortSignal) {
